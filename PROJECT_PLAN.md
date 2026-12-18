@@ -1,4 +1,6 @@
-# Open Ledger: Requirements Specification for an Open Source Accounting / ERP System (Xero-grade usability, Campfire-grade depth)
+# Four Pillars: Requirements Specification for an Open Source Accounting / ERP System (Xero-grade usability, Campfire-grade depth)
+
+[fourpillarsaccounting.com](https://fourpillarsaccounting.com)
 
 Build a Postgres-backed, API-first, double-entry ledger that copies Xero's day-to-day bookkeeping ergonomics (reconcile screen, status tabs, fast entry) and adds the four capabilities Xero lacks natively and Campfire sells as its core: unlimited dimensions, multi-entity consolidation with eliminations, ASC 606 revenue schedules, and an in-ledger close checklist.
 
