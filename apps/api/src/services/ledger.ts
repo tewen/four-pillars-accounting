@@ -1,4 +1,4 @@
-import { prepareEntry, PostingError, reverseLines, dec, type DraftLine, type PostedLine } from '@openledger/ledger';
+import { prepareEntry, PostingError, reverseLines, dec, type DraftLine, type PostedLine } from '@fourpillars/ledger';
 import { type Db, one, many } from '../lib/db.js';
 import { AppError, badRequest, notFound, conflict } from '../lib/errors.js';
 import { chainHash } from '../lib/hash.js';

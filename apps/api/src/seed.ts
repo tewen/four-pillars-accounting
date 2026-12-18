@@ -2,18 +2,18 @@
  * Demo data for local testing. Goes through the public HTTP API (same code
  * paths as the web app). Safe to re-run: exits early if the demo user exists.
  *
- *   pnpm seed            -> demo@openledger.local / password123
+ *   pnpm seed            -> demo@fourpillarsaccounting.com / password123
  */
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addDays } from '@openledger/ledger';
+import { addDays } from '@fourpillars/ledger';
 import { buildApp } from './app.js';
 import { migrate } from './migrate.js';
 import { config } from './config.js';
 import { pool, closePool } from './lib/db.js';
 
-const EMAIL = process.env.SEED_EMAIL ?? 'demo@openledger.local';
+const EMAIL = process.env.SEED_EMAIL ?? 'demo@fourpillarsaccounting.com';
 const PASSWORD = process.env.SEED_PASSWORD ?? 'password123';
 const today = new Date().toISOString().slice(0, 10);
 const ago = (n: number) => addDays(today, -n);

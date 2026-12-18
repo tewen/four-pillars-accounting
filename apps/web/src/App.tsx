@@ -38,7 +38,7 @@ function Shell() {
   return (
     <div className="shell">
       <header className="topbar">
-        <NavLink to="/" className="brand">Open Ledger</NavLink>
+        <NavLink to="/" className="brand">Four Pillars</NavLink>
         <span className="small" style={{ opacity: 0.8 }}>{me.org?.name}</span>
         {me.entities.length > 0 && (
           <select aria-label="Entity" value={entityId} onChange={(e) => setEntityId(e.target.value)} style={{ maxWidth: 220 }}>

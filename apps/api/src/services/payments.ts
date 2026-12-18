@@ -1,4 +1,4 @@
-import { dec, round, sum, statusAfterPayment } from '@openledger/ledger';
+import { dec, round, sum, statusAfterPayment } from '@fourpillars/ledger';
 import { type Db, one, many } from '../lib/db.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';

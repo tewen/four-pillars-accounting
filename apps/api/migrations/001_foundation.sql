@@ -1,4 +1,4 @@
--- Open Ledger foundation schema (Phase 0 + Phase 1 core).
+-- Four Pillars foundation schema (Phase 0 + Phase 1 core).
 -- Ledger invariants (balanced, immutable, period-locked, exact decimals) are
 -- enforced here in the database, not only in application code.
 --
@@ -6,8 +6,8 @@
 --   OL400 validation, OL404 not found, OL409 conflict, OL423 locked.
 
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'openledger_app') THEN
-    CREATE ROLE openledger_app LOGIN PASSWORD 'openledger_app';
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'fourpillars_app') THEN
+    CREATE ROLE fourpillars_app LOGIN PASSWORD 'fourpillars_app';
   END IF;
 END $$;
 
@@ -659,9 +659,9 @@ END $$;
 ALTER TABLE organizations ENABLE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON organizations USING (id = app_org_id()) WITH CHECK (id = app_org_id());
 
-GRANT USAGE ON SCHEMA public TO openledger_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO openledger_app;
+GRANT USAGE ON SCHEMA public TO fourpillars_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO fourpillars_app;
 -- S5: no UPDATE/DELETE on the audit log; ledger rows are guarded by triggers above.
-REVOKE UPDATE, DELETE ON audit_log FROM openledger_app;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO openledger_app;
-GRANT EXECUTE ON FUNCTION user_orgs(uuid) TO openledger_app;
+REVOKE UPDATE, DELETE ON audit_log FROM fourpillars_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO fourpillars_app;
+GRANT EXECUTE ON FUNCTION user_orgs(uuid) TO fourpillars_app;

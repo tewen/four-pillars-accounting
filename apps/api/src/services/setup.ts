@@ -1,4 +1,4 @@
-import { fiscalYearPeriods } from '@openledger/ledger';
+import { fiscalYearPeriods } from '@fourpillars/ledger';
 import { type Db, one } from '../lib/db.js';
 import { audit } from '../lib/audit.js';
 

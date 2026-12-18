@@ -29,14 +29,14 @@ export function useMe() {
 export function SessionProvider({ me, children }: { me: Me; children: ReactNode }) {
   const qc = useQueryClient();
   const [entityId, setEntityIdState] = useState(() => {
-    const saved = localStorage.getItem('ol.entity');
+    const saved = localStorage.getItem('fp.entity');
     return me.entities.find((e) => e.id === saved)?.id ?? me.entities[0]?.id ?? '';
   });
   useEffect(() => {
     if (!me.entities.find((e) => e.id === entityId) && me.entities[0]) setEntityIdState(me.entities[0].id);
   }, [me.entities, entityId]);
   const setEntityId = (id: string) => {
-    localStorage.setItem('ol.entity', id);
+    localStorage.setItem('fp.entity', id);
     setEntityIdState(id);
     qc.invalidateQueries();
   };

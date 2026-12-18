@@ -1,6 +1,6 @@
-# four-pillars-accounting (Open Ledger)
+# Four Pillars
 
-Open source accounting and ERP system for small businesses: a Postgres-backed, API-first, double-entry ledger. See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the full specification.
+[fourpillarsaccounting.com](https://fourpillarsaccounting.com) · Open source accounting and ERP system for small businesses: a Postgres-backed, API-first, double-entry ledger. See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the full specification.
 
 ## Quick start
 
@@ -10,7 +10,7 @@ Requires Node 22+, pnpm, and Docker.
 pnpm install
 cp .env.example .env
 pnpm db:up        # Postgres 18 on localhost:5433
-pnpm seed         # optional demo org: demo@openledger.local / password123
+pnpm seed         # optional demo org: demo@fourpillarsaccounting.com / password123
 pnpm dev          # API on :3001, web on http://localhost:5173
 ```
 
@@ -33,7 +33,7 @@ The seed creates "Northwind Analytics" with customers, suppliers, invoices and b
 - **Period lock**: posting into a `LOCKED` period fails (HTTP 423). `SOFT_LOCKED` allows Owner/Controller only.
 - **Exact decimals**: `NUMERIC(20,4)` amounts, `NUMERIC(20,10)` rates, decimal strings in JSON, `decimal.js` in code. `pnpm lint:floats` fails on float money math.
 - **Tamper evidence**: journal entries are hash-chained per entity, and the audit log per org. The app DB role has no UPDATE/DELETE on `audit_log`. Verify in the Journals page and Settings → Audit log.
-- **Tenancy**: row-level security on every tenant table (`app.org_id` set per transaction). The API connects as the non-superuser `openledger_app` role so RLS always applies.
+- **Tenancy**: row-level security on every tenant table (`app.org_id` set per transaction). The API connects as the non-superuser `fourpillars_app` role so RLS always applies.
 
 ## What's implemented (this branch)
 
@@ -51,7 +51,7 @@ pnpm typecheck
 pnpm lint:floats
 ```
 
-API integration tests run against a separate `openledger_test` database, created automatically, so your dev data is untouched. They cover cross-tenant isolation, entity scoping, raw-SQL unbalanced commits, immutability, hash-chain tamper detection, locks, the spec 6.2/6.3/6.4 fixtures, and the reconciliation flows.
+API integration tests run against a separate `fourpillars_test` database, created automatically, so your dev data is untouched. They cover cross-tenant isolation, entity scoping, raw-SQL unbalanced commits, immutability, hash-chain tamper detection, locks, the spec 6.2/6.3/6.4 fixtures, and the reconciliation flows.
 
 ## License
 

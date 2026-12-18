@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { addDays, dec } from '@openledger/ledger';
+import { addDays, dec } from '@fourpillars/ledger';
 
 const trimDec = (v: string) => dec(v).toString();
 import { get, post, put, del } from '../lib/api';

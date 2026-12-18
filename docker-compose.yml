@@ -2,15 +2,15 @@ services:
   db:
     image: postgres:18
     environment:
-      POSTGRES_USER: openledger
-      POSTGRES_PASSWORD: openledger
-      POSTGRES_DB: openledger
+      POSTGRES_USER: fourpillars
+      POSTGRES_PASSWORD: fourpillars
+      POSTGRES_DB: fourpillars
     ports:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U openledger"]
+      test: ["CMD-SHELL", "pg_isready -U fourpillars"]
       interval: 2s
       timeout: 3s
       retries: 20

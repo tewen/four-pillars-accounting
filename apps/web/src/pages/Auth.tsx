@@ -21,8 +21,8 @@ export default function Auth() {
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: k === 'fiscalYearStartMonth' ? Number(e.target.value) : e.target.value });
   return (
     <div className="auth">
-      <h1 style={{ marginBottom: 4 }}>Open Ledger</h1>
-      <p className="muted" style={{ marginTop: 0 }}>Open source double-entry accounting.</p>
+      <h1 style={{ marginBottom: 4 }}>Four Pillars</h1>
+      <p className="muted" style={{ marginTop: 0 }}>Open source double-entry accounting · <a href="https://fourpillarsaccounting.com" target="_blank" rel="noreferrer">fourpillarsaccounting.com</a></p>
       <form className="panel stack" onSubmit={submit}>
         <h2>{mode === 'login' ? 'Sign in' : 'Create your organization'}</h2>
         {mode === 'signup' && <label className="field"><span>Your name</span><input required value={f.name} onChange={set('name')} autoComplete="name" /></label>}

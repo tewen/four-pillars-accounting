@@ -1,5 +1,5 @@
 {
-  "name": "@openledger/api",
+  "name": "@fourpillars/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
   "dependencies": {
     "@fastify/cookie": "^11.0.0",
     "@node-rs/argon2": "^2.0.0",
-    "@openledger/ledger": "workspace:*",
+    "@fourpillars/ledger": "workspace:*",
     "fastify": "^5.0.0",
     "pg": "^8.13.0",
     "zod": "^3.23.0"

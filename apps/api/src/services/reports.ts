@@ -1,4 +1,4 @@
-import { dec, sum, agingBucket, AGING_BUCKETS, naturalBalance, allocate, addDays, type Dec } from '@openledger/ledger';
+import { dec, sum, agingBucket, AGING_BUCKETS, naturalBalance, allocate, addDays, type Dec } from '@fourpillars/ledger';
 import { type Db, one, many } from '../lib/db.js';
 import { notFound } from '../lib/errors.js';
 

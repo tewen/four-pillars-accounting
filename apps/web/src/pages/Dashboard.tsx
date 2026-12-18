@@ -4,7 +4,7 @@ import { get } from '../lib/api';
 import { useEntityApi, useSession } from '../lib/session';
 import { Money, ErrorBox } from '../components/ui';
 import { money, date } from '../lib/format';
-import { dec } from '@openledger/ledger';
+import { dec } from '@fourpillars/ledger';
 
 export default function Dashboard() {
   const base = useEntityApi();

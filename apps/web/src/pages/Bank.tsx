@@ -23,7 +23,7 @@ export default function Bank() {
         {(data ?? []).map((b) => (
           <div key={b.id} className="panel stack">
             <div className="row between"><strong>{b.name}</strong><span className="small muted">{b.account_code} · {b.currency}</span></div>
-            <div className="row between"><span className="muted">Balance in Open Ledger</span><span className="num">{money(b.ledger_balance, b.currency)}</span></div>
+            <div className="row between"><span className="muted">Balance in Four Pillars</span><span className="num">{money(b.ledger_balance, b.currency)}</span></div>
             <div className="row between"><span className="muted">Statement balance</span><span className="num">{money(b.statement_balance, b.currency)}</span></div>
             <div className="small muted">{b.last_synced_at ? `Last import ${dateTime(b.last_synced_at)}` : 'No statements imported yet'}</div>
             <div className="row">

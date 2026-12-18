@@ -1,4 +1,4 @@
-import { dec } from '@openledger/ledger';
+import { dec } from '@fourpillars/ledger';
 
 /** Format a decimal string as money without going through floats. */
 export function money(v: string | number | null | undefined, currency?: string) {

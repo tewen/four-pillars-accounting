@@ -10,12 +10,12 @@ jobs:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_USER: openledger
-          POSTGRES_PASSWORD: openledger
-          POSTGRES_DB: openledger
+          POSTGRES_USER: fourpillars
+          POSTGRES_PASSWORD: fourpillars
+          POSTGRES_DB: fourpillars
         ports: ["5433:5432"]
         options: >-
-          --health-cmd "pg_isready -U openledger" --health-interval 2s --health-timeout 3s --health-retries 20
+          --health-cmd "pg_isready -U fourpillars" --health-interval 2s --health-timeout 3s --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -27,4 +27,4 @@ jobs:
       - run: pnpm lint:floats
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm --filter @openledger/web build
+      - run: pnpm --filter @fourpillars/web build

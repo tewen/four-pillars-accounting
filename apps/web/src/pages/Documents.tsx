@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { dec } from '@openledger/ledger';
+import { dec } from '@fourpillars/ledger';
 import { get, qs } from '../lib/api';
 import { useEntityApi, useSession } from '../lib/session';
 import { Money, Status, ErrorBox, Empty } from '../components/ui';

@@ -9,8 +9,8 @@ export default defineConfig({
     globalSetup: './test/global-setup.ts',
     // integration tests run against a separate database so dev data stays clean
     env: {
-      DATABASE_URL: process.env.TEST_DATABASE_URL ?? `postgres://openledger:openledger@${host}/openledger_test`,
-      APP_DATABASE_URL: process.env.TEST_APP_DATABASE_URL ?? `postgres://openledger_app:openledger_app@${host}/openledger_test`,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? `postgres://fourpillars:fourpillars@${host}/fourpillars_test`,
+      APP_DATABASE_URL: process.env.TEST_APP_DATABASE_URL ?? `postgres://fourpillars_app:fourpillars_app@${host}/fourpillars_test`,
     },
   },
 });

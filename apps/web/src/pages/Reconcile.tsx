@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { dec } from '@openledger/ledger';
+import { dec } from '@fourpillars/ledger';
 import { get, post } from '../lib/api';
 import { useEntityApi, useSession } from '../lib/session';
 import { AccountSelect, ContactSelect, ErrorBox, TaxSelect, Toast, Empty } from '../components/ui';

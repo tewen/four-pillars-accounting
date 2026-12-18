@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { naturalBalance } from '@openledger/ledger';
+import { naturalBalance } from '@fourpillars/ledger';
 import { get, post, patch, del } from '../lib/api';
 import { useSession } from '../lib/session';
 import { ErrorBox, Modal, Money, TaxSelect } from '../components/ui';

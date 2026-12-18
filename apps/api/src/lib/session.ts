@@ -7,7 +7,7 @@ import { AppError, notFound } from './errors.js';
 import type { Ctx } from './context.js';
 import type { Role } from './rbac.js';
 
-export const COOKIE = 'ol_session';
+export const COOKIE = 'fp_session';
 
 export async function createSession(userId: string, orgId: string | null, reply: FastifyReply) {
   const token = randomBytes(32).toString('base64url');

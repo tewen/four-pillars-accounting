@@ -190,12 +190,12 @@ importers:
       '@fastify/cookie':
         specifier: ^11.0.0
         version: 11.1.6
+      '@fourpillars/ledger':
+        specifier: workspace:*
+        version: link:../../packages/ledger
       '@node-rs/argon2':
         specifier: ^2.0.0
         version: 2.2.2
-      '@openledger/ledger':
-        specifier: workspace:*
-        version: link:../../packages/ledger
       fastify:
         specifier: ^5.0.0
         version: 5.12.10
@@ -224,7 +224,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@openledger/ledger':
+      '@fourpillars/ledger':
         specifier: workspace:*
         version: link:../../packages/ledger
       '@tanstack/react-query':

@@ -1,4 +1,4 @@
-import { computeTax, dec, round, sum, statusAfterPayment, prepareEntry, addDays, type TaxComponent } from '@openledger/ledger';
+import { computeTax, dec, round, sum, statusAfterPayment, prepareEntry, addDays, type TaxComponent } from '@fourpillars/ledger';
 import { type Db, one, many } from '../lib/db.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';
