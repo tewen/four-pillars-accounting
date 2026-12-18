@@ -1,0 +1,20 @@
+{
+  "name": "open-ledger",
+  "private": true,
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@12.29.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d db",
+    "migrate": "pnpm --filter @openledger/api migrate",
+    "seed": "pnpm --filter @openledger/api seed",
+    "dev": "pnpm --parallel --filter @openledger/api --filter @openledger/web dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "lint:floats": "node scripts/check-no-floats.mjs"
+  }
+}
