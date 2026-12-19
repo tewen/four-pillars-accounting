@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { FastifyInstance } from 'fastify';
 import { route } from '../lib/route.js';
 import { badRequest } from '../lib/errors.js';

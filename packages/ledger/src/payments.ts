@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { dec, allocate, type DecimalInput, type Dec } from './money.js';
 
 export type DocStatus = 'DRAFT' | 'AWAITING_APPROVAL' | 'AWAITING_PAYMENT' | 'PARTIALLY_PAID' | 'PAID' | 'VOIDED' | 'DELETED';

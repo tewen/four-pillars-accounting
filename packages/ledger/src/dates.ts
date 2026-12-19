@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 /** Date helpers on ISO yyyy-mm-dd strings in UTC (no timezone drift). */
 export function parseISO(s: string): Date {
   const [y, m, d] = s.slice(0, 10).split('-').map(Number);

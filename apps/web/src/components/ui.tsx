@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { parseDateShortcut, evalArithmetic } from '@fourpillars/ledger';
 import { money, todayISO, STATUS_LABEL } from '../lib/format';

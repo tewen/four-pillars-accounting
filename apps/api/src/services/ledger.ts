@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { prepareEntry, PostingError, reverseLines, dec, type DraftLine, type PostedLine } from '@fourpillars/ledger';
 import { type Db, one, many } from '../lib/db.js';
 import { AppError, badRequest, notFound, conflict } from '../lib/errors.js';

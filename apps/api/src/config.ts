@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 export const config = {
   ownerDatabaseUrl: process.env.DATABASE_URL ?? 'postgres://fourpillars:fourpillars@localhost:5433/fourpillars',
   appDatabaseUrl: process.env.APP_DATABASE_URL ?? 'postgres://fourpillars_app:fourpillars_app@localhost:5433/fourpillars',

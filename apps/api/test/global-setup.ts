@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import pg from 'pg';
 
 /** Create the test database if needed (owner connects via the default db). */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { dec } from '@fourpillars/ledger';
 
 /** Format a decimal string as money without going through floats. */

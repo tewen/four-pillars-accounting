@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-only
 // Spec §4: floating point is banned for money. Flags float-producing calls in
 // server and ledger code. Append `// float-ok` to a line to allow it explicitly.
 import { readdirSync, readFileSync, statSync } from 'node:fs';

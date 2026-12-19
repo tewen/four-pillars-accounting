@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z, ZodError, type ZodTypeAny } from 'zod';
 import { withTx, type Db } from './db.js';

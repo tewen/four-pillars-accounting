@@ -48,11 +48,16 @@ The seed creates "Northwind Analytics" with customers, suppliers, invoices and b
 ```sh
 pnpm test         # ledger unit tests + API integration tests
 pnpm typecheck
-pnpm lint:floats
+pnpm lint         # license headers + float-money check
 ```
 
 API integration tests run against a separate `fourpillars_test` database, created automatically, so your dev data is untouched. They cover cross-tenant isolation, entity scoping, raw-SQL unbalanced commits, immutability, hash-chain tamper detection, locks, the spec 6.2/6.3/6.4 fixtures, and the reconciliation flows.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
-AGPL-3.0 (per PROJECT_PLAN §9).
+[GNU AGPL-3.0](LICENSE). Contributions require signing the [CLA](CLA.md). Commercial licenses
+are available from the project steward, Trevor Ewen.

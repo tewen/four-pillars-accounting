@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, it, expect, afterAll } from 'vitest';
 import { signup, login, contact, getApp, today, type Session } from './helpers.js';
 import { closePool } from '../src/lib/db.js';

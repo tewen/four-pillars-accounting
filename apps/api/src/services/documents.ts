@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { computeTax, dec, round, sum, statusAfterPayment, prepareEntry, addDays, type TaxComponent } from '@fourpillars/ledger';
 import { type Db, one, many } from '../lib/db.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { D, dec, round, allocate, type DecimalInput, type Dec } from './money.js';
 import { daysInclusive, addDays, endOfMonth, startOfMonth, addMonths, minDate, maxDate, daysInMonth } from './dates.js';
 

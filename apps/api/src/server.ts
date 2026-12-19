@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { buildApp } from './app.js';
 import { migrate } from './migrate.js';
 import { config } from './config.js';

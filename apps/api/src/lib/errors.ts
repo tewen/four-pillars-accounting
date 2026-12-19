@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 export class AppError extends Error {
   constructor(public status: number, message: string, public code = 'ERROR', public field?: string) {
     super(message);

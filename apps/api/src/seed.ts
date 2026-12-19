@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 /**
  * Demo data for local testing. Goes through the public HTTP API (same code
  * paths as the web app). Safe to re-run: exits early if the demo user exists.

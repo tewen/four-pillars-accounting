@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { forbidden } from './errors.js';
 
 export type Role = 'OWNER' | 'CONTROLLER' | 'ACCOUNTANT' | 'AP_CLERK' | 'APPROVER' | 'EXECUTIVE' | 'AUDITOR';

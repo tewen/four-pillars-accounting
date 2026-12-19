@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Role } from './rbac.js';
 
 /** Per-request identity, resolved from the session cookie. */

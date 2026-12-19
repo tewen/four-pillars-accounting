@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 import { AppError, fromPg } from './lib/errors.js';

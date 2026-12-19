@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { dec, type DecimalInput, type Dec } from './money.js';
 import { daysBetween } from './dates.js';
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import pg from 'pg';
 import { config } from '../config.js';
 import { fromPg } from './errors.js';

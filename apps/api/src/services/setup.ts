@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { fiscalYearPeriods } from '@fourpillars/ledger';
 import { type Db, one } from '../lib/db.js';
 import { audit } from '../lib/audit.js';
