@@ -2,4 +2,11 @@ packages:
   - "apps/*"
   - "packages/*"
 allowBuilds:
+  # tsx and vite depend on esbuild; its postinstall only verifies the platform binary.
   esbuild: true
+# Supply-chain hardening: wait a week before installing newly published versions,
+# refuse versions that drop trust evidence an earlier version had, and keep
+# transitive dependencies on the registry (no git or tarball URLs).
+minimumReleaseAge: 10080
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
