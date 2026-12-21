@@ -7,19 +7,22 @@ import { notFound } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';
 import { actor } from '../lib/context.js';
 
-const contactSchema = z.object({
+// Zod applies defaults even to omitted keys of a .partial() schema, so the fields shared with
+// PATCH carry no defaults; only the create schema does.
+const contactFields = z.object({
   name: z.string().min(1),
-  isCustomer: z.boolean().default(false),
-  isSupplier: z.boolean().default(false),
+  isCustomer: z.boolean(),
+  isSupplier: z.boolean(),
   email: z.string().email().nullable().optional().or(z.literal('').transform(() => null)),
   phone: z.string().nullable().optional(),
-  address: z.record(z.string()).optional(),
+  address: z.record(z.string(), z.string()).optional(),
   currency: z.string().length(3).nullable().optional(),
   paymentTermsDays: z.number().int().min(0).max(365).optional(),
   defaultSalesAccountId: zId.nullable().optional(),
   defaultPurchaseAccountId: zId.nullable().optional(),
   aliases: z.array(z.string()).optional(),
 });
+const contactSchema = contactFields.extend({ isCustomer: z.boolean().default(false), isSupplier: z.boolean().default(false) });
 
 const itemSchema = z.object({
   code: z.string().min(1), name: z.string().min(1), description: z.string().nullable().optional(),
@@ -56,7 +59,7 @@ export default async function contactRoutes(app: FastifyInstance) {
     return c;
   });
 
-  route(app, 'patch', '/api/contacts/:id', 'contacts.edit', contactSchema.partial().extend({ status: z.enum(['ACTIVE', 'ARCHIVED']).optional() }),
+  route(app, 'patch', '/api/contacts/:id', 'contacts.edit', contactFields.partial().extend({ status: z.enum(['ACTIVE', 'ARCHIVED']).optional() }),
     async ({ db, ctx, body, params }) => {
       const before = await one(db, `SELECT * FROM contacts WHERE id = $1`, [params.id]);
       if (!before) throw notFound('Contact');

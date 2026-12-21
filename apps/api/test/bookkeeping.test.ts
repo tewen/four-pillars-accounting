@@ -231,3 +231,22 @@ describe('spec 6.4 multi-currency settlement', () => {
       ['1020', '1080.0000', '0.0000'], ['1100', '0.0000', '1100.0000'], ['8000', '20.0000', '0.0000']]);
   });
 });
+
+describe('partial updates leave omitted fields alone', () => {
+  it('archiving a contact keeps its customer and supplier flags', async () => {
+    const s = await signup();
+    const c = await s.post('/api/contacts', { name: 'Both Ways Ltd', isCustomer: true, isSupplier: true });
+    const after = await s.patch(`/api/contacts/${c.id}`, { status: 'ARCHIVED' });
+    expect(after).toMatchObject({ status: 'ARCHIVED', is_customer: true, is_supplier: true });
+  });
+
+  it('updating a draft reference keeps its lines, tax treatment and total', async () => {
+    const s = await signup();
+    const c = await contact(s, 'Draft Co');
+    const doc = await invoice(s, c.id, [{ amount: '250', account: '4000' }], { action: 'save', lineAmountType: 'NO_TAX' });
+    await s.put(`/api/documents/${doc.id}`, { reference: 'PO-77' });
+    const after = await s.get(`/api/documents/${doc.id}`);
+    expect(after).toMatchObject({ status: 'DRAFT', reference: 'PO-77', line_amount_type: 'NO_TAX', total: '250.0000' });
+    expect(after.lines).toHaveLength(1);
+  });
+});

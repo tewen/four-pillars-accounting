@@ -14,12 +14,19 @@ const lineSchema = z.object({
   quantity: zMoney.default('1'), unitPrice: zMoney.default('0'), discountPct: zMoney.optional(),
   accountId: zId.nullable().optional(), taxRateId: zId.nullable().optional(), dimensions: zDims,
 });
-const docSchema = z.object({
+const zAction = z.enum(['save', 'submit', 'approve']).default('save');
+// Zod applies defaults even to omitted keys of a .partial() schema, so the fields shared with
+// PUT carry no defaults; only the create schema does.
+const docFields = z.object({
   type: z.enum(DOC_TYPES), contactId: zId, date: zDate, dueDate: zDate.nullable().optional(), number: z.string().nullable().optional(),
   reference: z.string().nullable().optional(), currency: z.string().length(3).optional(), fxRate: zMoney.optional(),
-  lineAmountType: z.enum(['EXCLUSIVE', 'INCLUSIVE', 'NO_TAX']).default('EXCLUSIVE'), notes: z.string().nullable().optional(),
-  lines: z.array(lineSchema).default([]),
-  action: z.enum(['save', 'submit', 'approve']).default('save'),
+  lineAmountType: z.enum(['EXCLUSIVE', 'INCLUSIVE', 'NO_TAX']), notes: z.string().nullable().optional(),
+  lines: z.array(lineSchema),
+});
+const docSchema = docFields.extend({
+  lineAmountType: docFields.shape.lineAmountType.default('EXCLUSIVE'),
+  lines: docFields.shape.lines.default([]),
+  action: zAction,
 });
 
 export default async function documentRoutes(app: FastifyInstance) {
@@ -70,7 +77,7 @@ export default async function documentRoutes(app: FastifyInstance) {
     return one(db, `SELECT * FROM documents WHERE id = $1`, [d.id]);
   });
 
-  route(app, 'put', '/api/documents/:id', 'read', docSchema.partial().extend({ action: z.enum(['save', 'submit', 'approve']).default('save') }), async ({ db, ctx, body, params }) => {
+  route(app, 'put', '/api/documents/:id', 'read', docFields.partial().extend({ action: zAction }), async ({ db, ctx, body, params }) => {
     await updateDocument(db, ctx, params.id, body as Partial<DocInput>);
     const d = await one(db, `SELECT status FROM documents WHERE id = $1`, [params.id]);
     if (body.action === 'submit' && d.status === 'DRAFT') await submitDocument(db, ctx, params.id);

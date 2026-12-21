@@ -13,17 +13,17 @@
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.0",
-    "@node-rs/argon2": "^2.0.0",
     "@fourpillars/ledger": "workspace:*",
+    "@node-rs/argon2": "^2.0.0",
     "fastify": "^5.0.0",
     "pg": "^8.13.0",
-    "zod": "^3.23.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
-    "vitest": "^2.1.0"
+    "vitest": "^5.1.2"
   }
 }
