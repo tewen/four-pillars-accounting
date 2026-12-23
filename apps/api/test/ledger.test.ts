@@ -51,6 +51,70 @@ describe('E0.2 tenancy, RBAC, RLS', () => {
   });
 });
 
+describe('ORG-01 multiple organizations per login', () => {
+  it('creates a second organization with its own books and switches between them', async () => {
+    const s = await signup();
+    const first = s.orgId;
+    const c = await contact(s, 'First Org Customer');
+    const created = await s.post('/api/orgs', { name: 'Second Books', functionalCurrency: 'eur', fiscalYearStartMonth: 4 });
+
+    const me = await s.get('/api/auth/me');
+    expect(me.org).toMatchObject({ id: created.id, name: 'Second Books', reporting_currency: 'EUR' });
+    expect(me.role).toBe('OWNER');
+    expect(me.orgs.map((o: any) => o.id)).toEqual([first, created.id]);
+    expect(me.entities).toHaveLength(1);
+    expect(me.entities[0]).toMatchObject({ name: 'Second Books', functional_currency: 'EUR', fiscal_year_start_month: 4 });
+    expect((await s.get('/api/accounts')).length).toBe(Object.keys(s.accounts).length);
+    expect((await s.get('/api/audit/verify')).ok).toBe(true);
+
+    // Same user, but the first organization's data is out of reach until they switch back.
+    expect(await s.get('/api/contacts')).toEqual([]);
+    expect((await s.raw('GET', `/api/contacts/${c.id}`)).status).toBe(404);
+    await s.post('/api/auth/switch-org', { orgId: first });
+    expect((await s.get('/api/contacts')).map((x: any) => x.id)).toEqual([c.id]);
+  });
+
+  it('sign-in returns to the last organization used', async () => {
+    const s = await signup();
+    const second = await s.post('/api/orgs', { name: 'Second Books' });
+    expect((await login(s.email, 'password123')).orgId).toBe(second.id);
+    await s.post('/api/auth/switch-org', { orgId: s.orgId });
+    expect((await login(s.email, 'password123')).orgId).toBe(s.orgId);
+  });
+
+  it('role applies per organization, and non-members cannot switch in', async () => {
+    const owner = await signup();
+    const guest = await signup();
+    expect((await guest.raw('POST', '/api/auth/switch-org', { orgId: owner.orgId })).status).toBe(400);
+    await owner.post('/api/members', { email: guest.email, name: 'Guest', role: 'AUDITOR' });
+    await guest.post('/api/auth/switch-org', { orgId: owner.orgId });
+    expect((await guest.raw('POST', '/api/contacts', { name: 'Nope', isCustomer: true })).status).toBe(403);
+    await guest.post('/api/auth/switch-org', { orgId: guest.orgId });
+    expect((await guest.raw('POST', '/api/contacts', { name: 'Yes', isCustomer: true })).status).toBe(200);
+  });
+
+  it('a stale tab cannot write into the organization another tab switched to', async () => {
+    const s = await signup();
+    const app = await getApp();
+    const create = (orgId: string) => app.inject({
+      method: 'POST', url: '/api/contacts', payload: { name: 'From a tab', isCustomer: true }, headers: { cookie: s.cookie, 'x-org-id': orgId },
+    });
+    expect((await create(s.orgId)).statusCode).toBe(200);
+    const second = await s.post('/api/orgs', { name: 'Second Books' });
+    const stale = await create(s.orgId);
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json().error.code).toBe('ORG_CHANGED');
+    expect(await s.get('/api/contacts')).toEqual([]);
+    expect((await create(second.id)).statusCode).toBe(200);
+  });
+
+  it('requires a session and a name', async () => {
+    const res = await (await getApp()).inject({ method: 'POST', url: '/api/orgs', payload: { name: 'X' } });
+    expect(res.statusCode).toBe(401);
+    expect((await (await signup()).raw('POST', '/api/orgs', { name: '  ' })).status).toBe(400);
+  });
+});
+
 describe('E0.3 audit log', () => {
   it('hash chain verifies, and a modified row is detected', async () => {
     const s = await signup();

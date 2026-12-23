@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useNavigate, Navigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { SessionProvider, useMe, useSession } from './lib/session';
-import { get, post, qs, ApiError } from './lib/api';
+import { get, post, qs, ApiError, getShownOrg, setShownOrg } from './lib/api';
+import OrgSwitcher from './components/OrgSwitcher';
 import Auth from './pages/Auth';
 import Dashboard from './pages/Dashboard';
 import Documents from './pages/Documents';
@@ -24,6 +25,16 @@ export default function App() {
   if (me.error && (me.error as ApiError).status === 401) return <Auth />;
   if (me.error) return <div className="main"><div className="alert">{(me.error as Error).message}</div></div>;
   if (!me.data?.org) return <Auth />;
+  // Another tab switched organizations: everything cached here belongs to the previous one.
+  if (getShownOrg() && getShownOrg() !== me.data.org.id) {
+    return (
+      <div className="main stack">
+        <div className="alert warn">You switched to {me.data.org.name} in another tab.</div>
+        <div><button className="primary" onClick={() => window.location.assign('/')}>Continue in {me.data.org.name}</button></div>
+      </div>
+    );
+  }
+  setShownOrg(me.data.org.id); // before children render, so their first requests carry it
   return (
     <SessionProvider me={me.data}>
       <Shell />
@@ -33,14 +44,13 @@ export default function App() {
 
 function Shell() {
   const { me, entityId, setEntityId } = useSession();
-  const qc = useQueryClient();
-  const nav = useNavigate();
-  const logout = async () => { await post('/api/auth/logout'); qc.clear(); nav('/'); qc.invalidateQueries({ queryKey: ['me'] }); };
+  // Full page load, so nothing cached outlives the session.
+  const logout = async () => { await post('/api/auth/logout'); window.location.assign('/'); };
   return (
     <div className="shell">
       <header className="topbar">
         <NavLink to="/" className="brand">Four Pillars</NavLink>
-        <span className="small" style={{ opacity: 0.8 }}>{me.org?.name}</span>
+        <OrgSwitcher />
         {me.entities.length > 0 && (
           <select aria-label="Entity" value={entityId} onChange={(e) => setEntityId(e.target.value)} style={{ maxWidth: 220 }}>
             {me.entities.map((e) => <option key={e.id} value={e.id}>{e.name} ({e.functional_currency})</option>)}

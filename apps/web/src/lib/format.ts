@@ -41,3 +41,5 @@ export const SOURCE_LABEL: Record<string, string> = {
   MANUAL: 'Manual journal', INVOICE: 'Invoice', BILL: 'Bill', CREDIT_NOTE: 'Credit note', SUPPLIER_CREDIT: 'Supplier credit',
   PAYMENT: 'Payment', BANK_TRANSACTION: 'Bank transaction', TRANSFER: 'Transfer',
 };
+
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

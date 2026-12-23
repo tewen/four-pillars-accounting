@@ -27,17 +27,19 @@ export function useMe() {
   return useQuery({ queryKey: ['me'], queryFn: () => get<Me>('/api/auth/me'), retry: false });
 }
 
+const entityKey = (me: Me) => `fp.entity.${me.org?.id}`;
+
 export function SessionProvider({ me, children }: { me: Me; children: ReactNode }) {
   const qc = useQueryClient();
   const [entityId, setEntityIdState] = useState(() => {
-    const saved = localStorage.getItem('fp.entity');
+    const saved = localStorage.getItem(entityKey(me));
     return me.entities.find((e) => e.id === saved)?.id ?? me.entities[0]?.id ?? '';
   });
   useEffect(() => {
     if (!me.entities.find((e) => e.id === entityId) && me.entities[0]) setEntityIdState(me.entities[0].id);
   }, [me.entities, entityId]);
   const setEntityId = (id: string) => {
-    localStorage.setItem('fp.entity', id);
+    localStorage.setItem(entityKey(me), id);
     setEntityIdState(id);
     qc.invalidateQueries();
   };

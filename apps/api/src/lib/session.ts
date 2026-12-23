@@ -40,6 +40,12 @@ export async function requireCtx(req: FastifyRequest): Promise<Ctx> {
   const s = await resolveSession(req);
   if (!s) throw new AppError(401, 'Not signed in', 'UNAUTHENTICATED');
   if (!s.orgId) throw new AppError(403, 'No organization selected', 'NO_ORG');
+  // The active organization is per session, so every tab shares it. Clients send the organization they
+  // are displaying; refuse the request if another tab has switched since, or it would hit the wrong books.
+  const shown = req.headers['x-org-id'];
+  if (shown !== undefined && shown !== s.orgId) {
+    throw new AppError(409, 'You switched organizations in another tab. Reload this page to continue.', 'ORG_CHANGED');
+  }
   const m = (await pool().query(`SELECT org_id, role FROM user_orgs($1) WHERE org_id = $2`, [s.userId, s.orgId])).rows[0];
   if (!m) throw new AppError(403, 'No longer a member of this organization', 'NO_ORG');
   // entity scope requires tenant context to read memberships under RLS; fetch via a scoped tx
