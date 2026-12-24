@@ -57,6 +57,21 @@ export async function seedOrganization(db: Db, orgId: string, userId: string) {
     [orgId, taxPayable.id, userId]);
 }
 
+/**
+ * Creates a separate set of books: organization, OWNER membership, default chart, first entity.
+ * Must run in a transaction whose tenant context is already `orgId` (RLS rejects the inserts otherwise).
+ */
+export async function createOrganization(db: Db, orgId: string, userId: string, input: {
+  name: string; entityName?: string; functionalCurrency?: string; fiscalYearStartMonth?: number; ip?: string | null;
+}) {
+  await db.query(`INSERT INTO organizations (id, name, reporting_currency, created_by) VALUES ($1,$2,$3,$4)`,
+    [orgId, input.name, (input.functionalCurrency ?? 'USD').toUpperCase(), userId]);
+  await db.query(`INSERT INTO memberships (org_id, user_id, role, created_by) VALUES ($1,$2,'OWNER',$2)`, [orgId, userId]);
+  await seedOrganization(db, orgId, userId);
+  await createEntity(db, orgId, userId, { name: input.entityName || input.name, functionalCurrency: input.functionalCurrency, fiscalYearStartMonth: input.fiscalYearStartMonth });
+  await audit(db, { orgId, userId, ip: input.ip }, 'org.created', 'organization', orgId, null, { name: input.name });
+}
+
 /** ORG-01: new entity gets 12 monthly periods for the current fiscal year (plus the prior one for backdating). */
 export async function createEntity(db: Db, orgId: string, userId: string, input: {
   name: string; legalName?: string; functionalCurrency?: string; fiscalYearStartMonth?: number; timezone?: string;

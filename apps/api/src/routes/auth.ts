@@ -2,11 +2,10 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { hash, verify } from '@node-rs/argon2';
-import { pool, withTx, one, many } from '../lib/db.js';
+import { pool, withTx, one, many, type Db } from '../lib/db.js';
 import { AppError, badRequest } from '../lib/errors.js';
 import { createSession, destroySession, resolveSession } from '../lib/session.js';
-import { seedOrganization, createEntity } from '../services/setup.js';
-import { audit } from '../lib/audit.js';
+import { createOrganization } from '../services/setup.js';
 import { permissionsFor, type Role } from '../lib/rbac.js';
 import { randomUUID } from 'node:crypto';
 import { zodError } from '../lib/route.js';
@@ -21,6 +20,19 @@ const signupSchema = z.object({
   functionalCurrency: z.string().length(3).optional(),
   fiscalYearStartMonth: z.number().int().min(1).max(12).optional(),
 });
+
+const orgSchema = z.object({
+  name: z.string().trim().min(1),
+  entityName: z.string().optional(),
+  functionalCurrency: z.string().length(3).optional(),
+  fiscalYearStartMonth: z.number().int().min(1).max(12).optional(),
+});
+
+/** Points this session at an organization and remembers it for the next sign-in. */
+async function selectOrg(db: Db, s: { userId: string; tokenHash: string }, orgId: string) {
+  await db.query(`UPDATE sessions SET org_id = $2 WHERE token_hash = $1`, [s.tokenHash, orgId]);
+  await db.query(`UPDATE users SET last_org_id = $2 WHERE id = $1`, [s.userId, orgId]);
+}
 
 // S2: Argon2id
 export const hashPassword = (p: string) => hash(p, { algorithm: 2, memoryCost: 19456, timeCost: 2, parallelism: 1 });
@@ -39,11 +51,7 @@ export default async function authRoutes(app: FastifyInstance) {
     const userId = await withTx({ orgId, role: 'OWNER' }, async (db) => {
       const u = await one(db, `INSERT INTO users (email, name, password_hash) VALUES ($1,$2,$3) RETURNING id`, [b.email, b.name, passwordHash]);
       await db.query(`SELECT set_config('app.user_id', $1, true)`, [u.id]);
-      await db.query(`INSERT INTO organizations (id, name, reporting_currency, created_by) VALUES ($1,$2,$3,$4)`, [orgId, b.orgName, (b.functionalCurrency ?? 'USD').toUpperCase(), u.id]);
-      await db.query(`INSERT INTO memberships (org_id, user_id, role, created_by) VALUES ($1,$2,'OWNER',$2)`, [orgId, u.id]);
-      await seedOrganization(db, orgId, u.id);
-      await createEntity(db, orgId, u.id, { name: b.entityName || b.orgName, functionalCurrency: b.functionalCurrency, fiscalYearStartMonth: b.fiscalYearStartMonth });
-      await audit(db, { orgId, userId: u.id, ip: req.ip }, 'org.created', 'organization', orgId, null, { name: b.orgName });
+      await createOrganization(db, orgId, u.id, { ...b, name: b.orgName, ip: req.ip });
       return u.id as string;
     });
     await createSession(userId, orgId, reply);
@@ -57,7 +65,7 @@ export default async function authRoutes(app: FastifyInstance) {
     const key = `${b.email}|${req.ip}`;
     const t = loginAttempts.get(key);
     if (t && t.n >= 5 && t.until > Date.now()) throw new AppError(429, 'Too many attempts; try again in a minute', 'RATE_LIMITED');
-    const u = (await pool().query(`SELECT id, password_hash FROM users WHERE email = $1`, [b.email])).rows[0];
+    const u = (await pool().query(`SELECT id, password_hash, last_org_id FROM users WHERE email = $1`, [b.email])).rows[0];
     const ok = u ? await verify(u.password_hash, b.password) : false;
     if (!ok) {
       loginAttempts.set(key, { n: (t && t.until > Date.now() ? t.n : 0) + 1, until: Date.now() + 60_000 });
@@ -65,7 +73,8 @@ export default async function authRoutes(app: FastifyInstance) {
     }
     loginAttempts.delete(key);
     const orgs = (await pool().query(`SELECT * FROM user_orgs($1)`, [u.id])).rows;
-    await createSession(u.id, orgs[0]?.org_id ?? null, reply);
+    const start = orgs.find((o) => o.org_id === u.last_org_id) ?? orgs[0];
+    await createSession(u.id, start?.org_id ?? null, reply);
     return { ok: true };
   });
 
@@ -80,8 +89,21 @@ export default async function authRoutes(app: FastifyInstance) {
     const { orgId } = parse(z.object({ orgId: z.string().uuid() }), req.body);
     const m = (await pool().query(`SELECT 1 FROM user_orgs($1) WHERE org_id = $2`, [s.userId, orgId])).rows[0];
     if (!m) throw badRequest('Not a member of that organization');
-    await pool().query(`UPDATE sessions SET org_id = $2 WHERE token_hash = $1`, [s.tokenHash, orgId]);
+    await withTx({ userId: s.userId }, (db) => selectOrg(db, s, orgId));
     return { ok: true };
+  });
+
+  // ORG-01: any signed-in user can start another organization. They own it, and the session moves to it.
+  app.post('/api/orgs', async (req) => {
+    const s = await resolveSession(req);
+    if (!s) throw new AppError(401, 'Not signed in', 'UNAUTHENTICATED');
+    const b = parse(orgSchema, req.body);
+    const orgId = randomUUID();
+    await withTx({ orgId, userId: s.userId, role: 'OWNER' }, async (db) => {
+      await createOrganization(db, orgId, s.userId, { ...b, ip: req.ip });
+      await selectOrg(db, s, orgId);
+    });
+    return { id: orgId, name: b.name };
   });
 
   app.get('/api/auth/me', async (req) => {

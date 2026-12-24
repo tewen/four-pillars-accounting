@@ -3,11 +3,22 @@ export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string, public field?: string) { super(message); }
 }
 
+/**
+ * Organization this tab is showing. Sent with every request so the server can refuse
+ * it if another tab has since switched the shared session to a different organization.
+ */
+let shownOrgId: string | null = null;
+export const getShownOrg = () => shownOrgId;
+export const setShownOrg = (id: string) => { shownOrgId = id; };
+
 export async function api<T = any>(method: string, url: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (shownOrgId) headers['X-Org-Id'] = shownOrgId;
   const res = await fetch(url, {
     method,
     credentials: 'same-origin',
-    headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+    headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (res.status === 204) return undefined as T;

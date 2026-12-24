@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { post } from '../lib/api';
+import { MONTHS } from '../lib/format';
 import { ErrorBox } from '../components/ui';
 
 export default function Auth() {
@@ -9,15 +9,15 @@ export default function Auth() {
   const [f, setF] = useState({ email: '', password: '', name: '', orgName: '', functionalCurrency: 'USD', fiscalYearStartMonth: 1 });
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const qc = useQueryClient();
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setErr(null);
     try {
       if (mode === 'login') await post('/api/auth/login', { email: f.email, password: f.password });
       else await post('/api/auth/signup', f);
-      await qc.invalidateQueries({ queryKey: ['me'] });
-    } catch (e) { setErr(e); } finally { setBusy(false); }
+      // Full page load: after a session expires, a different user or organization may be signing in.
+      window.location.reload();
+    } catch (e) { setErr(e); setBusy(false); }
   };
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: k === 'fiscalYearStartMonth' ? Number(e.target.value) : e.target.value });
   return (
@@ -35,7 +35,7 @@ export default function Auth() {
             <label className="field"><span>Currency</span><input value={f.functionalCurrency} maxLength={3} onChange={set('functionalCurrency')} /></label>
             <label className="field"><span>Fiscal year starts</span>
               <select value={f.fiscalYearStartMonth} onChange={set('fiscalYearStartMonth')}>
-                {['January','February','March','April','May','June','July','August','September','October','November','December'].map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+                {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
               </select>
             </label>
           </div>
