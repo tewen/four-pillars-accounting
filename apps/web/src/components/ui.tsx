@@ -114,7 +114,7 @@ export function ContactSelect({ value, onChange, type, ...rest }: { value: strin
 }
 
 export function Toast({ message, onDone }: { message: string | null; onDone: () => void }) {
-  const t = useRef<number>();
+  const t = useRef<number>(undefined);
   useEffect(() => {
     if (!message) return;
     t.current = window.setTimeout(onDone, 3500);
