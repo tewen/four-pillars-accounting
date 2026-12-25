@@ -12,8 +12,18 @@ export type Db = pg.PoolClient;
 
 let appPool: pg.Pool | null = null;
 export function pool(): pg.Pool {
-  if (!appPool) appPool = new pg.Pool({ connectionString: config.appDatabaseUrl, max: 20 });
+  if (!appPool) {
+    appPool = new pg.Pool({ connectionString: config.appDatabaseUrl, max: config.dbPoolMax });
+    // The server may drop idle connections (e.g. a database that scales to zero). Without a listener that
+    // would crash the process; the pool already discards the client.
+    appPool.on('error', (e) => console.error('idle database connection lost:', e.message));
+  }
   return appPool;
+}
+/** Refuses a connection that skips row-level security (an owner or admin role), which would mix tenants' data. */
+export async function assertTenantIsolation() {
+  const r = await pool().query(`SELECT row_security_active('accounts') AS active`);
+  if (!r.rows[0].active) throw new Error('APP_DATABASE_URL connects as a role that bypasses row-level security; use fourpillars_app');
 }
 export async function closePool() {
   await appPool?.end();

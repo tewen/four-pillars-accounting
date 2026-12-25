@@ -7,7 +7,7 @@ import { useEntityApi, useSession } from '../lib/session';
 import { AccountSelect, AmountInput, ErrorBox, Modal, Status, TaxSelect, useDimensions, useTaxRates } from '../components/ui';
 import { date, dateTime, money } from '../lib/format';
 
-const TABS = [['periods', 'Periods & locks'], ['entities', 'Entities'], ['members', 'Users'], ['dimensions', 'Dimensions'], ['tax', 'Tax rates'], ['items', 'Products & services'], ['audit', 'Audit log']];
+const TABS = [['periods', 'Periods & locks'], ['entities', 'Entities'], ['members', 'Users'], ['dimensions', 'Dimensions'], ['tax', 'Tax rates'], ['items', 'Products & services'], ['audit', 'Audit log'], ['password', 'Password']];
 
 export default function Settings() {
   const { tab = 'periods' } = useParams();
@@ -23,6 +23,7 @@ export default function Settings() {
       {tab === 'tax' && <TaxRates />}
       {tab === 'items' && <Items />}
       {tab === 'audit' && <Audit />}
+      {tab === 'password' && <Password />}
     </div>
   );
 }
@@ -32,6 +33,37 @@ function useAct() {
   const [err, setErr] = useState<unknown>(null);
   const act = async (fn: () => Promise<unknown>) => { setErr(null); try { await fn(); qc.invalidateQueries(); return true; } catch (e) { setErr(e); return false; } };
   return { err, act };
+}
+
+function Password() {
+  const { me } = useSession();
+  const { err, act } = useAct();
+  const empty = { current: '', next: '', repeat: '' };
+  const [f, setF] = useState(empty);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement>) => { setDone(false); setF({ ...f, [k]: e.target.value }); };
+  const mismatch = f.repeat !== '' && f.next !== f.repeat;
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDone(false); setBusy(true);
+    if (await act(() => post('/api/auth/change-password', { currentPassword: f.current, newPassword: f.next }))) { setF(empty); setDone(true); }
+    setBusy(false);
+  };
+  return (
+    <form className="panel stack" style={{ maxWidth: 420 }} onSubmit={submit}>
+      <h2>Change your password</h2>
+      <p className="small muted" style={{ margin: 0 }}>This signs you out on every other device.</p>
+      <input type="text" hidden readOnly value={me.user.email} autoComplete="username" />
+      <label className="field"><span>Current password</span><input required type="password" value={f.current} onChange={set('current')} autoComplete="current-password" /></label>
+      <label className="field"><span>New password (at least 8 characters)</span><input required type="password" minLength={8} value={f.next} onChange={set('next')} autoComplete="new-password" /></label>
+      <label className="field"><span>Repeat new password</span><input required type="password" value={f.repeat} onChange={set('repeat')} autoComplete="new-password" /></label>
+      {mismatch && <div className="small muted">The new passwords do not match.</div>}
+      <ErrorBox error={err} />
+      {done && <div role="status">Password changed.</div>}
+      <div><button className="primary" disabled={busy || !f.next || f.next !== f.repeat}>Change password</button></div>
+    </form>
+  );
 }
 
 function Periods() {
@@ -124,11 +156,12 @@ function Members() {
       {can('members.manage') && (
         <div className="panel stack">
           <h2>Add a user</h2>
+          {!me.canCreateUsers && <p className="small muted" style={{ margin: 0 }}>You can add people who already have an account. Only a super admin can create new accounts.</p>}
           <div className="form-grid">
             <label className="field"><span>Name</span><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
             <label className="field"><span>Email</span><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
             <label className="field"><span>Role</span><select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
-            <label className="field"><span>Temporary password (new users)</span><input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
+            {me.canCreateUsers && <label className="field"><span>Temporary password (new users)</span><input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>}
           </div>
           {me.entities.length > 1 && <div className="row"><span className="small muted">Limit to entities:</span>{me.entities.map((e) => <label key={e.id} className="check"><input type="checkbox" checked={f.scope.includes(e.id)} onChange={(ev) => setF({ ...f, scope: ev.target.checked ? [...f.scope, e.id] : f.scope.filter((x) => x !== e.id) })} />{e.name}</label>)}</div>}
           <div><button className="primary" disabled={!f.email || !f.name} onClick={async () => { if (await act(() => post('/api/members', { email: f.email, name: f.name, role: f.role, password: f.password || undefined, entityScope: f.scope.length ? f.scope : null }))) setF({ email: '', name: '', role: 'ACCOUNTANT', password: '', scope: [] }); }}>Add user</button></div>

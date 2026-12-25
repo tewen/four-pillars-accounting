@@ -15,8 +15,8 @@ import bankRoutes from './routes/bank.js';
 import reportRoutes from './routes/reports.js';
 import auditRoutes from './routes/audit.js';
 
-export async function buildApp(opts: { logger?: boolean } = {}) {
-  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 10 * 1024 * 1024 });
+export async function buildApp(opts: { logger?: boolean; trustProxy?: boolean } = {}) {
+  const app = Fastify({ logger: opts.logger ?? false, trustProxy: opts.trustProxy ?? false, bodyLimit: 10 * 1024 * 1024 });
   await app.register(cookie);
 
   app.setErrorHandler((err: any, _req, reply) => {

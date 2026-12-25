@@ -3,13 +3,13 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { route, zId } from '../lib/route.js';
 import { one, many } from '../lib/db.js';
-import { badRequest, notFound, conflict } from '../lib/errors.js';
+import { badRequest, notFound, conflict, forbidden } from '../lib/errors.js';
 import { createEntity, generateFiscalYear } from '../services/setup.js';
 import { audit } from '../lib/audit.js';
 import { actor } from '../lib/context.js';
 import { assertEntity } from '../lib/session.js';
 import { ROLES } from '../lib/rbac.js';
-import { hashPassword } from './auth.js';
+import { canCreateUsers, hashPassword } from './auth.js';
 
 export default async function orgRoutes(app: FastifyInstance) {
   route(app, 'get', '/api/entities', 'read', undefined, async ({ db, ctx }) => {
@@ -70,6 +70,7 @@ export default async function orgRoutes(app: FastifyInstance) {
   }), async ({ db, ctx, body }) => {
     let u = await one(db, `SELECT id FROM users WHERE email = $1`, [body.email]);
     if (!u) {
+      if (!(await canCreateUsers(ctx.userId, db))) throw forbidden('Only a super admin can create accounts. You can add people who already have one.');
       if (!body.password) throw badRequest('Password is required for a new user', 'password');
       u = await one(db, `INSERT INTO users (email, name, password_hash) VALUES ($1,$2,$3) RETURNING id`, [body.email, body.name, await hashPassword(body.password)]);
     }
