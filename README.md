@@ -14,9 +14,42 @@ pnpm seed         # optional demo org: demo@fourpillarsaccounting.com / password
 pnpm dev          # API on :3001, web on http://localhost:5173
 ```
 
-Migrations run automatically when the API starts (and on `pnpm migrate`). `pnpm db:reset` wipes the local database.
+Migrations run automatically when the API server starts (and on `pnpm migrate`), except on Vercel. `pnpm db:reset` wipes the local database.
 
 The seed creates "Northwind Analytics" with customers, suppliers, invoices and bills in every status, a Department dimension, and a bank statement with unreconciled lines waiting for matches. It also writes `samples/demo-statement-2.csv` for you to try importing (one row overlaps, to show deduplication).
+
+### Restricting who can create accounts
+
+Set `SUPER_ADMIN_EMAILS` (comma separated) to close public sign-up. Only those users can then create accounts, from Settings → Users; organization owners can still add people who already have one. Unset, anyone can sign up.
+
+Sign-up is closed to super admins as well, since email addresses are not verified. After running migrations, create the first one from a terminal, with `APP_DATABASE_URL` pointing at the target database. It prompts for a password:
+
+```sh
+pnpm create-admin you@example.com "Your Name" "Your Organization"
+```
+
+If someone is locked out, `pnpm reset-password person@example.com` sets a new password the same way. Signed-in users change their own in Settings → Password.
+
+## Deploying to Vercel
+
+The web app is served as static files and the API as one function on the same domain (`pnpm build:vercel` writes both). You need a Postgres 18 database; `uuidv7()` is not in earlier versions. These steps assume Neon.
+
+1. Create the database. Note its direct and pooled connection strings.
+2. Choose a long random password for the `fourpillars_app` role (letters and digits avoid URL escaping), and put it in the **pooled** string: `postgres://fourpillars_app:<password>@<pooled host>/<database>?sslmode=require`. Do not create the role in the Neon console: roles made there bypass row-level security. The API refuses to start with such a role.
+3. From your machine, run the migrations with the owner's **direct** connection. The first run also creates `fourpillars_app`:
+   ```sh
+   DATABASE_URL='<owner, direct>' APP_DATABASE_URL='<fourpillars_app, pooled>' pnpm migrate
+   ```
+4. Create your account: `APP_DATABASE_URL='<fourpillars_app, pooled>' pnpm create-admin you@example.com "Your Name" "Your Organization"`.
+5. Import the repository in Vercel with the repository root as the root directory, and set these variables for the **Production** environment only, before the first deployment. Previews then have no database and answer 503 instead of touching production.
+
+| Variable | Value |
+|---|---|
+| `APP_DATABASE_URL` | The `fourpillars_app` pooled string |
+| `SUPER_ADMIN_EMAILS` | Your email. Without it, anyone can sign up |
+| `ENABLE_EXPERIMENTAL_COREPACK` | `1`, so Vercel uses the pinned pnpm version |
+
+Put the functions in the region closest to the database. Do not give Vercel the owner's `DATABASE_URL`: the deployed app never runs migrations. When a release adds one, run step 3 again before deploying it. Request bodies are limited to 4.5 MB by default, which caps the size of a bank CSV import.
 
 ## Layout
 

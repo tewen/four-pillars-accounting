@@ -5,6 +5,7 @@ import { get } from './api';
 
 export interface Me {
   user: { id: string; email: string; name: string };
+  canCreateUsers: boolean;
   orgs: { id: string; name: string; role: string }[];
   org: { id: string; name: string; reporting_currency: string } | null;
   role: string | null;

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react';
-import { post } from '../lib/api';
+import { useQuery } from '@tanstack/react-query';
+import { get, post } from '../lib/api';
 import { MONTHS } from '../lib/format';
 import { ErrorBox } from '../components/ui';
 
 export default function Auth() {
+  const { data: cfg } = useQuery({ queryKey: ['auth-config'], queryFn: () => get<{ signupOpen: boolean }>('/api/auth/config') });
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [f, setF] = useState({ email: '', password: '', name: '', orgName: '', functionalCurrency: 'USD', fiscalYearStartMonth: 1 });
   const [err, setErr] = useState<unknown>(null);
@@ -42,9 +44,9 @@ export default function Auth() {
         </>}
         <ErrorBox error={err} />
         <button className="primary" disabled={busy}>{mode === 'login' ? 'Sign in' : 'Create organization'}</button>
-        <button type="button" className="link" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setErr(null); }}>
+        {cfg?.signupOpen && <button type="button" className="link" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setErr(null); }}>
           {mode === 'login' ? 'New here? Create an organization' : 'Have an account? Sign in'}
-        </button>
+        </button>}
       </form>
     </div>
   );
