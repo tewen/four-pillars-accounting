@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, it, expect, afterAll, beforeAll } from 'vitest';
-import { signup, login, contact, getApp, type Session } from './helpers.js';
+import { signup, login, contact, getApp, ownerClient, type Session } from './helpers.js';
 import { closePool } from '../src/lib/db.js';
 
 let s: Session;
@@ -63,6 +63,51 @@ describe('contacts and items', () => {
     expect(found.map((x: any) => [x.name, x.receivable, x.payable])).toEqual([['Zed Ltd', '40.0000', '0']]);
     expect(await s.get('/api/contacts?type=suppliers&q=zed')).toEqual([]);
     expect((await s.raw('POST', '/api/contacts', { name: 'Bad', email: 'nope' })).status).toBe(400);
+  });
+
+  it('refuses a name that is taken, ignoring case and spaces', async () => {
+    const c = await s.post('/api/contacts', { name: '  Unique Co ' });
+    expect(c.name).toBe('Unique Co');
+    for (const name of ['Unique Co', ' unique   CO']) {
+      expect(await s.raw('POST', '/api/contacts', { name })).toMatchObject({ status: 409, body: { error: { message: 'A contact named "Unique Co" already exists' } } });
+    }
+    expect((await s.raw('POST', '/api/contacts', { name: '   ' })).status).toBe(400);
+    const other = await s.post('/api/contacts', { name: 'Unique Company' }); // a longer name is a different one
+    expect((await s.raw('PATCH', `/api/contacts/${other.id}`, { name: 'UNIQUE CO' })).status).toBe(409);
+    expect((await s.patch(`/api/contacts/${c.id}`, { name: 'UNIQUE Co' })).name).toBe('UNIQUE Co');
+    await s.patch(`/api/contacts/${c.id}`, { status: 'ARCHIVED' });
+    expect((await s.raw('POST', '/api/contacts', { name: 'Unique Co' })).body.error.message).toBe('A contact named "UNIQUE Co" already exists (archived)');
+    expect((await b.raw('POST', '/api/contacts', { name: 'Unique Co' })).status).toBe(200); // another organization
+  });
+
+  it('adds a name only once when two requests overlap', async () => {
+    // Stands in for a first request that has added the contact but not finished yet.
+    const first = ownerClient();
+    await first.connect();
+    try {
+      await first.query('BEGIN');
+      await first.query(`SELECT pg_advisory_xact_lock(hashtext('contact-name:' || $1::text))`, [s.orgId]);
+      await first.query(`INSERT INTO contacts (org_id, name) VALUES ($1, 'Racing Co')`, [s.orgId]);
+      let finished = false;
+      const second = s.raw('POST', '/api/contacts', { name: 'Racing Co' }).then((r) => { finished = true; return r; });
+      await new Promise((r) => setTimeout(r, 300));
+      expect(finished).toBe(false); // waits for the first
+      await first.query('COMMIT');
+      expect((await second).status).toBe(409);
+    } finally { await first.end(); }
+  });
+
+  it('still allows editing contacts that already share a name, and lists more than 500', async () => {
+    const org = await signup();
+    const db = ownerClient();
+    await db.connect();
+    try {
+      await db.query(`INSERT INTO contacts (org_id, name) SELECT $1::uuid, 'Bulk ' || n FROM generate_series(1, 510) n UNION ALL SELECT $1::uuid, 'Twin' FROM generate_series(1, 2)`, [org.orgId]);
+    } finally { await db.end(); }
+    const list = await org.get('/api/contacts');
+    expect(list).toHaveLength(512);
+    const twin = list.find((c: any) => c.name === 'Twin');
+    expect(await org.patch(`/api/contacts/${twin.id}`, { name: 'Twin', phone: '555' })).toMatchObject({ phone: '555' });
   });
 
   it('keeps the other fields when an item is edited', async () => {

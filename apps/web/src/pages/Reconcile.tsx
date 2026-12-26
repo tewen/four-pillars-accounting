@@ -5,7 +5,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { dec } from '@fourpillars/ledger';
 import { get, post } from '../lib/api';
 import { useEntityApi, useSession } from '../lib/session';
-import { AccountSelect, ContactSelect, ErrorBox, TaxSelect, Toast, Empty } from '../components/ui';
+import { ErrorBox, TaxSelect, Toast, Empty, useAccounts, useContacts } from '../components/ui';
+import { Combobox } from '../components/Combobox';
 import { money, date, SOURCE_LABEL } from '../lib/format';
 import { ImportModal } from './Bank';
 
@@ -70,6 +71,8 @@ export default function Reconcile() {
   );
 }
 
+const ACCOUNT_GROUPS = ['ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE'];
+
 function RecRow({ line, bank, openItems, onDone }: { line: any; bank: any; openItems: any[]; onDone: (m: string) => void }) {
   const base = useEntityApi();
   const { can } = useSession();
@@ -81,6 +84,24 @@ function RecRow({ line, bank, openItems, onDone }: { line: any; bank: any; openI
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [q, setQ] = useState('');
   const [err, setErr] = useState<unknown>(null);
+  const [adding, setAdding] = useState(false);
+  const qc = useQueryClient();
+  const contacts = useContacts().data;
+  const accounts = useAccounts().data;
+  const contactOptions = useMemo(() => contacts?.map((c) => ({ id: c.id, label: c.name })), [contacts]);
+  const accountOptions = useMemo(() => accounts && ACCOUNT_GROUPS.flatMap((g) => accounts.filter((a) => a.type === g)
+    .map((a) => ({ id: a.id, label: `${a.code} · ${a.name}`, group: g[0] + g.slice(1).toLowerCase() }))), [accounts]);
+  const addContact = async (name: string) => {
+    setErr(null);
+    setAdding(true);
+    try {
+      const c = await post('/api/contacts', { name, isCustomer: inflow, isSupplier: !inflow });
+      qc.setQueryData<any[]>(['contacts', 'all'], (old) => old && [...old, c]);
+      setF((x) => ({ ...x, contactId: c.id }));
+      qc.invalidateQueries({ queryKey: ['contacts'] });
+      qc.invalidateQueries({ queryKey: ['contacts-list'] });
+    } catch (e) { setErr(e); } finally { setAdding(false); }
+  };
   const banks = useQuery({ queryKey: ['banks', base], queryFn: () => get<any[]>(`${base}/bank-accounts`), enabled: tab === 'transfer' });
   const go = async (body: any, msg: string) => {
     setErr(null);
@@ -120,11 +141,13 @@ function RecRow({ line, bank, openItems, onDone }: { line: any; bank: any; openI
         )}
         {tab === 'create' && (
           <div className="form-grid">
-            <label className="field"><span>Contact</span><ContactSelect value={f.contactId} onChange={(v) => setF({ ...f, contactId: v })} /></label>
-            <label className="field"><span>Account</span><AccountSelect value={f.accountId} onChange={(v) => setF({ ...f, accountId: v })} /></label>
+            <Combobox label="Contact" value={f.contactId} options={contactOptions} onChange={(v) => setF({ ...f, contactId: v })} disabled={adding}
+              onCreate={can('contacts.edit') ? addContact : undefined} createLabel={(n) => `+ Add “${n}” as a new ${inflow ? 'customer' : 'supplier'}`}
+              placeholder={can('contacts.edit') ? 'Search or add…' : 'Search contacts…'} />
+            <Combobox label="Account" value={f.accountId} options={accountOptions} onChange={(v) => setF({ ...f, accountId: v })} placeholder="Search accounts…" />
             <label className="field"><span>Description</span><input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
             <label className="field"><span>Tax (inclusive)</span><TaxSelect value={f.taxRateId} onChange={(v) => setF({ ...f, taxRateId: v })} /></label>
-            <div className="row" style={{ alignSelf: 'end' }}><button className="primary" disabled={!f.accountId} onClick={() => go({ action: 'create', accountId: f.accountId, contactId: f.contactId || null, description: f.description || null, taxRateId: f.taxRateId || null }, 'Created and reconciled')}>OK</button></div>
+            <div className="row" style={{ alignSelf: 'end' }}><button className="primary" disabled={!f.accountId || adding} onClick={() => go({ action: 'create', accountId: f.accountId, contactId: f.contactId || null, description: f.description || null, taxRateId: f.taxRateId || null }, 'Created and reconciled')}>OK</button></div>
           </div>
         )}
         {tab === 'transfer' && (

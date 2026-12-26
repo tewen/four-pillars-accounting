@@ -127,6 +127,13 @@ td.indent { padding-left: 24px; }
 .rec-row .stmt { border-right: 1px solid var(--line); }
 .rec-row .suggest { background: #f3f8f5; border: 1px dashed #a9c9b9; border-radius: 6px; padding: 10px; }
 @media (max-width: 767px) { .rec-row { grid-template-columns: 1fr; } .rec-row .stmt { border-right: none; border-bottom: 1px solid var(--line); } }
+.combo { position: relative; min-width: 0; }
+.combo-list { position: absolute; top: 100%; left: 0; z-index: 10; min-width: 100%; width: max-content; max-width: min(360px, 80vw); max-height: 260px; overflow-y: auto; margin-top: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,0.14); }
+.combo-option { padding: 7px 8px; border-radius: 4px; cursor: pointer; overflow-wrap: anywhere; }
+.combo-option:hover, .combo-option[aria-selected="true"] { background: var(--accent-soft); }
+.combo-create { color: var(--accent); font-weight: 600; }
+.combo-group { padding: 6px 8px 2px; font-size: 11px; font-weight: 650; color: var(--muted); }
+@media (pointer: coarse) { .combo-option { padding: 12px 8px; } }
 .amount-in { color: var(--ok); }
 .amount-out { color: var(--ink); }
 
