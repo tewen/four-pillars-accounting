@@ -24,8 +24,9 @@ export async function importCsv(db: Db, ctx: Ctx, bankAccountId: string, csv: st
   if (rows.length < 2) throw badRequest('The file needs a header row and at least one transaction');
   const header = rows[0];
   const mapping = { ...guessMapping(header), ...(opts.mapping ?? {}) };
-  if (mapping.date === undefined) throw badRequest('Could not find a date column; map it explicitly', 'mapping.date');
-  if (mapping.amount === undefined && mapping.debit === undefined && mapping.credit === undefined) throw badRequest('Could not find an amount column (or debit/credit columns)', 'mapping.amount');
+  const found = `Columns in this file: ${header.map((h) => h.trim() || '(blank)').join(', ')}`.slice(0, 500);
+  if (mapping.date === undefined) throw badRequest(`Could not find a date column. ${found}`, 'mapping.date');
+  if (mapping.amount === undefined && mapping.debit === undefined && mapping.credit === undefined) throw badRequest(`Could not find an amount column (or debit/credit columns). ${found}`, 'mapping.amount');
   const batchId = crypto.randomUUID();
   const seen = new Map<string, number>();
   const result: ImportResult = { inserted: 0, duplicates: 0, errors: [], mapping, header };
