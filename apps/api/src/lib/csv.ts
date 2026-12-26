@@ -73,12 +73,19 @@ const ALIASES: Record<keyof CsvMapping, string[]> = {
   id: ['id', 'transaction id', 'fitid', 'reference id', 'unique id'],
 };
 
+/** One column holding signed amounts. Next to a separate amount, the same heading may only hold the words "debit" and "credit". */
+const SIGNED_AMOUNT = ['debit/credit', 'credit/debit'];
+
 export function guessMapping(header: string[]): Partial<CsvMapping> {
   const h = header.map((x) => x.trim().toLowerCase());
   const out: Partial<CsvMapping> = {};
   for (const [k, names] of Object.entries(ALIASES) as [keyof CsvMapping, string[]][]) {
     const idx = h.findIndex((x) => names.includes(x));
     if (idx >= 0) out[k] = idx;
+  }
+  if (out.amount === undefined && out.debit === undefined && out.credit === undefined) {
+    const idx = h.findIndex((x) => SIGNED_AMOUNT.includes(x.replace(/\s*\/\s*/, '/')));
+    if (idx >= 0) out.amount = idx;
   }
   return out;
 }
