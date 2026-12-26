@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four Pillars: open source accounting for small businesses</title>
+<meta name="description" content="Invoices, bills, bank reconciliation and financial reports on a double-entry ledger that cannot go out of balance. Open source, for one company or several.">
+<!-- A canonical URL is never fetched, so there is nothing to verify. -->
+<link rel="canonical" href="https://fourpillarsaccounting.com/"> <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0f4032">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fourpillarsaccounting.com/">
+<meta property="og:title" content="Four Pillars: open source accounting for small businesses">
+<meta property="og:description" content="Invoices, bills, bank reconciliation and financial reports on a double-entry ledger that cannot go out of balance.">
+<meta property="og:image" content="https://fourpillarsaccounting.com/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--deep:#0f4032;--green:#1f5f4a;--mint:#d5ecdf;--ink:#16211c;--soft:#51605a;--line:#d5ddd8;--gold:#f2c14e}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.w{max-width:1160px;margin:auto;padding-inline:max(20px,env(safe-area-inset-left))}
+h1,h2,h3,p,ul,dl,dd{margin:0}
+h1{font-size:clamp(36px,5.6vw,60px);line-height:1.04;letter-spacing:-.03em;font-weight:750;max-width:15ch;text-wrap:balance}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.1;letter-spacing:-.022em;font-weight:720;max-width:22ch;text-wrap:balance}
+h3{font-size:19px;line-height:1.3;font-weight:680}
+a{color:var(--green);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:4px}
+img{display:block;max-width:100%;height:auto}
+.lead{font-size:clamp(18px,1.8vw,20px);max-width:56ch}
+.top{background:var(--deep);color:#fff}
+.top a{color:#fff}
+.top nav{display:flex;align-items:center;gap:22px;min-height:72px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;text-decoration:none;margin-right:auto;min-height:44px}
+.link{text-decoration:none;display:flex;align-items:center;min-height:44px}
+.link:hover{text-decoration:underline}
+.btn,.top .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:8px;background:#fff;color:var(--deep);font-weight:680;text-decoration:none}
+.btn:hover{background:var(--mint)}
+.hero{padding-block:clamp(40px,6vw,80px) 0}
+.hero .lead{margin-block:20px 28px;color:var(--mint)}
+.go{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.shot{border-radius:12px;border:1px solid var(--line);overflow:hidden;box-shadow:0 24px 60px -24px #04201799}
+.hero .shot{margin-top:clamp(36px,5vw,60px);border:0;border-radius:12px 12px 0 0;box-shadow:0 -8px 60px #0003}
+.hero img{width:100%}
+.note{font-size:14px;color:var(--soft);padding-top:14px}
+section{padding-block:clamp(56px,8vw,104px)}
+.cols{display:grid;gap:36px clamp(28px,5vw,72px);grid-template-columns:repeat(2,minmax(0,1fr));margin-top:clamp(32px,4vw,52px)}
+.cols p{color:var(--soft);margin-top:6px}
+.ledger{background:var(--mint)}
+.split{display:grid;gap:clamp(36px,5vw,72px);grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}
+.entry{background:#fff;border-radius:12px;padding:clamp(18px,2.6vw,30px);box-shadow:0 16px 40px -24px #0f403280}
+.entry table{width:100%;border-collapse:collapse;font-size:16px;margin-top:10px}
+.entry th,.entry td{padding:11px 0;text-align:left;border-bottom:1px solid var(--line)}
+.entry th{font-size:14px;font-weight:600;color:var(--soft)}
+.entry .n{text-align:right;padding-left:12px;font-variant-numeric:tabular-nums}
+.entry tfoot td{font-weight:720;border-bottom:3px double var(--ink)}
+.hash{font-size:14px;color:var(--soft);margin-top:16px;overflow-wrap:anywhere}
+.hash code{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+.rules{display:grid;gap:20px;margin-top:28px}
+.rules dt{font-weight:680}
+.rules dd{color:#3b4d45}
+.reports .lead{color:var(--soft);margin-block:16px 40px}
+.open{background:var(--deep);color:#fff}
+.open a:not(.btn){color:#fff}
+.open .lead{color:var(--mint);margin-block:18px 28px}
+.state{border-top:1px solid #ffffff40;margin-top:clamp(40px,5vw,64px);padding-top:28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px clamp(28px,5vw,72px)}
+.state p{color:var(--mint);margin-top:6px}
+footer{background:var(--deep);color:var(--mint);font-size:15px}
+footer .w{border-top:1px solid #ffffff40;max-width:1120px;padding:20px 0 32px;display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center}
+footer p{margin-right:auto}
+footer a{color:#fff}
+@media(max-width:1160px){footer .w{margin-inline:20px}}
+@media(max-width:760px){.cols,.split,.state{grid-template-columns:minmax(0,1fr)}.hero .shot{margin-inline:auto;max-width:390px}.reports .shot{display:none}.reports .lead{margin-bottom:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="w">
+    <nav aria-label="Main">
+      <a class="logo" href="/"><svg width="26" height="26" viewBox="5 6 22 22" fill="currentColor" aria-hidden="true"><path d="M6 7h20v3H6zM7 12h3v10H7zM12 12h3v10h-3zM17 12h3v10h-3zM22 12h3v10h-3zM6 24h20v3H6z"/></svg>Four Pillars</a>
+      <a class="link" href="https://github.com/tewen/four-pillars-accounting">GitHub</a>
+      <a class="btn" href="https://app.fourpillarsaccounting.com/">Login</a>
+    </nav>
+    <div class="hero">
+      <h1>Open source accounting for small businesses</h1>
+      <p class="lead">Track invoices and bills, reconcile the bank and read your reports, all on a double-entry ledger that cannot go out of balance.</p>
+      <div class="go"><a class="btn" href="https://app.fourpillarsaccounting.com/">Login</a><a class="link" href="#ledger">See how the ledger works</a></div>
+      <div class="shot"><picture>
+        <source media="(max-width:760px)" srcset="/img/reconcile-phone.webp" width="780" height="1240">
+        <img src="/img/reconcile-1200.webp" srcset="/img/reconcile-1200.webp 1200w, /img/reconcile-2400.webp 2400w" sizes="(max-width:1160px) 95vw, 1120px" width="1200" height="676" fetchpriority="high" alt="The bank reconciliation screen. Each bank line on the left has a suggested matching invoice or bill on the right, with the reason for the match and an OK button.">
+      </picture></div>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="w"><p class="note">Screens and figures on this page show the built-in demo company.</p></div>
+  <section>
+    <div class="w">
+      <h2>The bookkeeping you do every week</h2>
+      <div class="cols">
+        <div><h3>Invoices and bills</h3><p>Take invoices, bills and credit notes from draft through approval to paid. See the journal entry before you post it, and stop people approving what they submitted themselves.</p></div>
+        <div><h3>Bank reconciliation</h3><p>Import a CSV statement and duplicates are skipped. Each line gets suggested matches with the reason spelled out, including one deposit that covers several invoices.</p></div>
+        <div><h3>Payments</h3><p>Split a payment across invoices, keep an overpayment as credit, and record exchange gains and losses when currencies differ.</p></div>
+        <div><h3>Several companies, one login</h3><p>Keep each company in its own set of books and switch from the header. Give each person a role, and limit them to the entities they work on.</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="ledger" id="ledger">
+    <div class="w split">
+      <div>
+        <h2>The database enforces the accounting rules</h2>
+        <dl class="rules">
+          <div><dt>Every entry balances</dt><dd>If debits and credits differ, the database refuses to save the entry.</dd></div>
+          <div><dt>Posted entries stay posted</dt><dd>You correct a mistake with a reversal and a new entry, so the history stays readable.</dd></div>
+          <div><dt>Closed periods stay closed</dt><dd>Once you lock a month, nobody can post into it.</dd></div>
+          <div><dt>Changes leave a trace</dt><dd>Each entry carries a fingerprint of the one before it. A check in the app shows if a past entry was altered.</dd></div>
+          <div><dt>Amounts are exact</dt><dd>Money is stored and calculated as decimals, so cents do not drift.</dd></div>
+        </dl>
+      </div>
+      <div class="entry">
+        <h3>Journal #11, payroll</h3>
+        <table>
+          <thead><tr><th>Account</th><th class="n">Debit</th><th class="n">Credit</th></tr></thead>
+          <tbody><tr><td>Wages &amp; Salaries</td><td class="n">18,400.00</td><td></td></tr><tr><td>Business Checking</td><td></td><td class="n">18,400.00</td></tr></tbody>
+          <tfoot><tr><td>Total</td><td class="n">18,400.00</td><td class="n">18,400.00</td></tr></tfoot>
+        </table>
+        <p class="hash">This entry<br><code>e121a3caf2ccb4005eb35bbfc0e948c1a15f44100acbb0c74d8228d1f51847d9</code></p>
+        <p class="hash">Previous entry<br><code>c0e6af2b46fdd806c3c962965f859cba61a60a7d22c01cff38dc20678d346e21</code></p>
+      </div>
+    </div>
+  </section>
+  <section class="reports">
+    <div class="w">
+      <h2>Reports that lead back to the entries</h2>
+      <p class="lead">Profit and loss on an accrual or cash basis, balance sheet, trial balance, general ledger, and aged receivables and payables. Tag lines by department, location or anything else, and compare them side by side.</p>
+      <div class="shot"><img loading="lazy" decoding="async" src="/img/profit-1200.webp" srcset="/img/profit-1200.webp 1200w, /img/profit-2400.webp 2400w" sizes="(max-width:1160px) 95vw, 1120px" width="1200" height="712" alt="A profit and loss report listing revenue and expense accounts with totals, and options for dates, accrual or cash basis, and columns."></div>
+    </div>
+  </section>
+  <section class="open">
+    <div class="w">
+      <h2>Read the code, or run it yourself</h2>
+      <p class="lead">Four Pillars is licensed under the AGPL-3.0. It runs on Node.js and Postgres, and the web app uses the same API that is available to you.</p>
+      <a class="btn" href="https://github.com/tewen/four-pillars-accounting">View on GitHub</a>
+      <div class="state">
+        <div><h3>In testing now</h3><p>We are running it with a small group of companies first. If you have an account, you can <a href="https://app.fourpillarsaccounting.com/">log in</a>.</p></div>
+        <div><h3>Not built yet</h3><p>Direct bank feeds, PDF and emailed invoices, repeating invoices, and two-factor sign-in.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="w"><p>Four Pillars Accounting</p><a class="link" href="https://github.com/tewen/four-pillars-accounting/blob/main/LICENSE">AGPL-3.0 license</a><a class="link" href="https://github.com/tewen/four-pillars-accounting">GitHub</a><a class="link" href="https://app.fourpillarsaccounting.com/">Login</a></div></footer>
+</body>
+</html>
