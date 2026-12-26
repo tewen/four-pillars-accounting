@@ -8,7 +8,7 @@ import type { Me } from '../src/lib/session';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-type Reply = { status?: number; body: unknown };
+type Reply = { status?: number; body: unknown } | ((body: any) => { status?: number; body: unknown });
 
 /** Answers API calls by "METHOD /path" and records them. An unexpected call gets a 500, so it shows up as an error. */
 export function mockApi(routes: Record<string, Reply>) {
@@ -16,7 +16,8 @@ export function mockApi(routes: Record<string, Reply>) {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const route = `${init.method ?? 'GET'} ${url}`;
     calls.push({ route, body: init.body ? JSON.parse(String(init.body)) : undefined });
-    const r = routes[route] ?? { status: 500, body: { error: { message: `Unexpected call: ${route}` } } };
+    const reply = routes[route] ?? { status: 500, body: { error: { message: `Unexpected call: ${route}` } } };
+    const r = typeof reply === 'function' ? reply(calls.at(-1)!.body) : reply;
     return new Response(JSON.stringify(r.body), { status: r.status ?? 200 });
   });
   return calls;

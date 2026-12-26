@@ -56,8 +56,26 @@ export function parseDate(v: string, format: 'auto' | 'YMD' | 'MDY' | 'DMY' = 'a
   return null;
 }
 function iso(y: number, mo: number, d: number) {
-  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  if (mo < 1 || mo > 12 || d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate()) return null;
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+export type DateFormat = 'auto' | 'YMD' | 'MDY' | 'DMY';
+
+/**
+ * Settles day-first or month-first once for the whole file. Judging each row alone would read 13/03 as
+ * March 13 and 05/03, in the same file, as May 3. `ambiguous` means no date in the file settles it.
+ */
+export function guessDateFormat(values: string[]): { format: DateFormat; ambiguous: boolean } {
+  let first = false, second = false, any = false;
+  for (const v of values) {
+    const m = v.trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.]\d{2,4}$/);
+    if (!m) continue;
+    any = true;
+    if (+m[1] > 12) first = true;
+    if (+m[2] > 12) second = true;
+  }
+  return { format: first === second ? 'auto' : first ? 'DMY' : 'MDY', ambiguous: any && !first && !second };
 }
 
 export interface CsvMapping { date: number; amount?: number; debit?: number; credit?: number; description?: number; payee?: number; reference?: number; id?: number }
