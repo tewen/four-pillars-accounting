@@ -5,7 +5,7 @@ import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { sha256 } from '../lib/hash.js';
 import { audit } from '../lib/audit.js';
 import { actor, type Ctx } from '../lib/context.js';
-import { parseCsv, parseAmount, parseDate, guessMapping, type CsvMapping } from '../lib/csv.js';
+import { parseCsv, parseAmount, parseDate, guessDateFormat, guessMapping, type CsvMapping, type DateFormat } from '../lib/csv.js';
 import { postEntry, type EntryLineInput } from './ledger.js';
 import { recordPayment } from './payments.js';
 
@@ -15,48 +15,97 @@ export async function loadBank(db: Db, ctx: Ctx, id: string) {
   return b;
 }
 
-export interface ImportResult { inserted: number; duplicates: number; errors: { row: number; message: string }[]; mapping: Partial<CsvMapping>; header: string[] }
+/** Column index per field; null means the file has no column for it. */
+export type ColumnMapping = { [K in keyof Required<CsvMapping>]: number | null };
+export interface StatementOptions { mapping?: Partial<ColumnMapping>; dateFormat?: DateFormat; invertSign?: boolean }
+interface ParsedLine { row: number; date: string | null; amount: string | null; description: string | null; payee: string | null; reference: string | null; id: string | null; error: string | null; raw: Record<string, string> }
 
-/** BNK-01 import: dedupe on (bank_account_id, external_id); replays create zero duplicates. */
-export async function importCsv(db: Db, ctx: Ctx, bankAccountId: string, csv: string, opts: { mapping?: Partial<CsvMapping>; dateFormat?: 'auto' | 'YMD' | 'MDY' | 'DMY'; invertSign?: boolean } = {}): Promise<ImportResult> {
-  const bank = await loadBank(db, ctx, bankAccountId);
+const FIELDS: (keyof CsvMapping)[] = ['date', 'amount', 'debit', 'credit', 'description', 'payee', 'reference', 'id'];
+
+/** Reads a statement with the guessed columns, overridden by any given. Preview and import share this, so they cannot disagree. */
+function parseStatement(csv: string, opts: StatementOptions) {
   const rows = parseCsv(csv);
   if (rows.length < 2) throw badRequest('The file needs a header row and at least one transaction');
   const header = rows[0];
-  const mapping = { ...guessMapping(header), ...(opts.mapping ?? {}) };
-  if (mapping.date === undefined) throw badRequest('Could not find a date column; map it explicitly', 'mapping.date');
-  if (mapping.amount === undefined && mapping.debit === undefined && mapping.credit === undefined) throw badRequest('Could not find an amount column (or debit/credit columns)', 'mapping.amount');
-  const batchId = crypto.randomUUID();
-  const seen = new Map<string, number>();
-  const result: ImportResult = { inserted: 0, duplicates: 0, errors: [], mapping, header };
-  for (let i = 1; i < rows.length; i++) {
-    const r = rows[i];
-    const date = parseDate(r[mapping.date] ?? '', opts.dateFormat ?? 'auto');
+  const chosen = { ...guessMapping(header), ...(opts.mapping ?? {}) };
+  const mapping = Object.fromEntries(FIELDS.map((f) => [f, chosen[f] ?? null])) as ColumnMapping;
+  for (const f of FIELDS) if (mapping[f] !== null && mapping[f]! >= header.length) throw badRequest(`Column ${mapping[f]} does not exist in this file`, `mapping.${f}`);
+  const cell = (r: string[], f: keyof CsvMapping) => (mapping[f] === null ? '' : r[mapping[f]!] ?? '').trim();
+  const body = rows.slice(1);
+  const guess = guessDateFormat(body.map((r) => cell(r, 'date')));
+  const detect = !opts.dateFormat || opts.dateFormat === 'auto';
+  const dateFormat = detect ? guess.format : opts.dateFormat!;
+
+  const lines = body.map((r, i): ParsedLine => {
+    const date = parseDate(cell(r, 'date'), dateFormat);
     let amount: string | null = null;
-    if (mapping.amount !== undefined) amount = parseAmount(r[mapping.amount]);
+    if (mapping.amount !== null) amount = parseAmount(cell(r, 'amount'));
     else {
-      const debit = mapping.debit !== undefined ? parseAmount(r[mapping.debit]) : null;
-      const credit = mapping.credit !== undefined ? parseAmount(r[mapping.credit]) : null;
+      const debit = parseAmount(cell(r, 'debit'));
+      const credit = parseAmount(cell(r, 'credit'));
       if (debit && !dec(debit).isZero()) amount = dec(debit).abs().negated().toFixed(2);
       else if (credit && !dec(credit).isZero()) amount = dec(credit).abs().toFixed(2);
     }
-    if (!date) { result.errors.push({ row: i + 1, message: `Unrecognized date "${r[mapping.date] ?? ''}"` }); continue; }
-    if (amount === null || dec(amount).isZero()) { result.errors.push({ row: i + 1, message: 'Missing or zero amount' }); continue; }
-    if (opts.invertSign) amount = dec(amount).negated().toFixed(4);
-    const description = mapping.description !== undefined ? r[mapping.description]?.trim() || null : null;
-    const payee = mapping.payee !== undefined ? r[mapping.payee]?.trim() || null : null;
-    const reference = mapping.reference !== undefined ? r[mapping.reference]?.trim() || null : null;
-    let externalId = mapping.id !== undefined ? r[mapping.id]?.trim() : '';
+    const error = !date ? `Unrecognized date "${cell(r, 'date')}"` : amount === null || dec(amount).isZero() ? 'Missing or zero amount' : null;
+    if (amount !== null && opts.invertSign) amount = dec(amount).negated().toFixed(4);
+    return {
+      row: i + 2, date, amount, error, description: cell(r, 'description') || null, payee: cell(r, 'payee') || null,
+      reference: cell(r, 'reference') || null, id: cell(r, 'id') || null, raw: Object.fromEntries(header.map((h, k) => [h, r[k]])),
+    };
+  });
+
+  const warnings: string[] = [];
+  if (detect && guess.ambiguous) warnings.push('The dates could be month first or day first. Check them below, and choose the date format if they are wrong.');
+  const ids = lines.flatMap((l) => (l.id ? [l.id] : []));
+  if (new Set(ids).size < ids.length) warnings.push('Some rows share a transaction ID, and only the first of each will be imported. If those are different transactions, set Transaction ID to "Not in this file".');
+  return { header, mapping, dateFormat, lines, warnings };
+}
+
+const hasAmount = (m: ColumnMapping) => m.amount !== null || m.debit !== null || m.credit !== null;
+
+/** What an import would do with these columns, without saving anything. */
+export async function previewCsv(db: Db, ctx: Ctx, bankAccountId: string, csv: string, opts: StatementOptions = {}) {
+  await loadBank(db, ctx, bankAccountId);
+  const { header, mapping, dateFormat, lines, warnings } = parseStatement(csv, opts);
+  const ready = mapping.date !== null && hasAmount(mapping);
+  return {
+    header, mapping, dateFormat, ready, warnings: ready ? warnings : [],
+    rowCount: lines.length, errorCount: ready ? lines.filter((l) => l.error).length : 0,
+    rows: lines.slice(0, 5).map(({ raw: _raw, error, ...l }) => ({ ...l, error: ready ? error : null })),
+  };
+}
+
+export interface ImportResult { inserted: number; duplicates: number; errors: { row: number; message: string }[]; mapping: ColumnMapping; header: string[] }
+
+/**
+ * BNK-01 import: dedupe on (bank_account_id, external_id); replays create zero duplicates. A row whose file
+ * contents, date and amount were already imported is also a duplicate, even if other columns were chosen then.
+ */
+export async function importCsv(db: Db, ctx: Ctx, bankAccountId: string, csv: string, opts: StatementOptions = {}): Promise<ImportResult> {
+  const bank = await loadBank(db, ctx, bankAccountId);
+  const { header, mapping, lines } = parseStatement(csv, opts);
+  const found = `Columns in this file: ${header.map((h) => h.trim() || '(blank)').join(', ')}`.slice(0, 500);
+  if (mapping.date === null) throw badRequest(`Could not find a date column. ${found}`, 'mapping.date');
+  if (!hasAmount(mapping)) throw badRequest(`Could not find an amount column (or debit/credit columns). ${found}`, 'mapping.amount');
+  const batchId = crypto.randomUUID();
+  const seen = new Map<string, number>();
+  const nth = (key: string) => { const n = (seen.get(key) ?? 0) + 1; seen.set(key, n); return n; };
+  const result: ImportResult = { inserted: 0, duplicates: 0, errors: [], mapping, header };
+  for (const { row, date, amount, description, payee, reference, id, error, raw } of lines) {
+    if (error || !date || amount === null) { result.errors.push({ row, message: error ?? 'Unreadable row' }); continue; }
+    let externalId = id;
     if (!externalId) {
       // stable synthetic id: same tuple in the same file gets an occurrence suffix
       const key = `${date}|${dec(amount).toFixed(2)}|${description ?? ''}|${payee ?? ''}|${reference ?? ''}`;
-      const n = (seen.get(key) ?? 0) + 1;
-      seen.set(key, n);
-      externalId = `csv:${sha256(`${key}|${n}`).slice(0, 32)}`;
+      externalId = `csv:${sha256(`${key}|${nth(key)}`).slice(0, 32)}`;
     }
+    const rawJson = JSON.stringify(raw);
     const ins = await db.query(`INSERT INTO bank_statement_lines (org_id, entity_id, bank_account_id, external_id, date, amount, description, payee, reference, import_batch_id, raw, created_by)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT (bank_account_id, external_id) DO NOTHING`,
-      [ctx.orgId, bank.entity_id, bank.id, externalId, date, amount, description, payee, reference, batchId, JSON.stringify(Object.fromEntries(header.map((h, j) => [h, r[j]]))), ctx.userId]);
+      SELECT $1::uuid,$2::uuid,$3::uuid,$4::text,$5::date,$6::numeric,$7::text,$8::text,$9::text,$10::uuid,$11::jsonb,$12::uuid
+      WHERE (SELECT count(*) FROM bank_statement_lines WHERE bank_account_id = $3::uuid AND date = $5::date AND amount = $6::numeric
+        AND raw = $11::jsonb AND import_batch_id IS DISTINCT FROM $10::uuid) < $13::int
+      ON CONFLICT (bank_account_id, external_id) DO NOTHING`,
+      [ctx.orgId, bank.entity_id, bank.id, externalId, date, amount, description, payee, reference, batchId, rawJson, ctx.userId, nth(`raw|${date}|${amount}|${rawJson}`)]);
     if (ins.rowCount) result.inserted++; else result.duplicates++;
   }
   await db.query(`UPDATE bank_accounts SET last_synced_at = now() WHERE id = $1`, [bank.id]);

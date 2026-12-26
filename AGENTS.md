@@ -17,6 +17,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Its rules on money, ledger invari
 | `apps/api` | Tests in `apps/api/test`, run against a real Postgres. Use the helpers in `helpers.ts`; do not mock the database, because it enforces the ledger rules. |
 | `apps/web` | Tests in `apps/web/test`, using Vitest and Testing Library. Use `renderApp` and `mockApi` from `helpers.tsx`, and check what the user sees. Calculations still belong in `packages/ledger` and rules in the API. |
 
+To support another bank's CSV, add a small made-up sample of its layout to `FORMATS` in `apps/api/test/csv.test.ts`. Never commit a real statement; `tmp/` is ignored by git for keeping one locally. People can map an unknown layout themselves, so a new sample is for making the guess right. Do not change how existing layouts are read: overlapping exports are recognized by date, amount, description, payee and reference, so a different reading could import rows twice.
+
 Name test files `*.test.ts`, or `*.test.tsx` if they render components. `pnpm test` runs the `test` script of every package, so new files and packages are picked up without changing the workflow.
 
 ## Before opening a pull request

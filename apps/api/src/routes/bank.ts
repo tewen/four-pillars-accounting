@@ -2,7 +2,14 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { route, zId, zMoney, zDims } from '../lib/route.js';
-import { bankSummaries, createBankAccount, importCsv, listLines, reconcileLine, unreconcileLine, loadBank } from '../services/bank.js';
+import { bankSummaries, createBankAccount, importCsv, previewCsv, listLines, reconcileLine, unreconcileLine, loadBank } from '../services/bank.js';
+
+const zColumn = z.number().int().min(0).nullable();
+// Omitted columns are guessed from the header; null means the file has no such column.
+const statementSchema = z.object({
+  csv: z.string().min(1), dateFormat: z.enum(['auto', 'YMD', 'MDY', 'DMY']).default('auto'), invertSign: z.boolean().default(false),
+  mapping: z.object({ date: zColumn, amount: zColumn, debit: zColumn, credit: zColumn, description: zColumn, payee: zColumn, reference: zColumn, id: zColumn }).partial().optional(),
+});
 
 export default async function bankRoutes(app: FastifyInstance) {
   route(app, 'get', '/api/entities/:entityId/bank-accounts', 'read', undefined, async ({ db, params }) => bankSummaries(db, params.entityId));
@@ -12,10 +19,11 @@ export default async function bankRoutes(app: FastifyInstance) {
     mask: z.string().max(8).nullable().optional(), type: z.enum(['BANK', 'CREDIT_CARD']).default('BANK'),
   }), async ({ db, ctx, body, params }) => createBankAccount(db, ctx, params.entityId, body));
 
-  route(app, 'post', '/api/bank-accounts/:id/import', 'bank.code', z.object({
-    csv: z.string().min(1), dateFormat: z.enum(['auto', 'YMD', 'MDY', 'DMY']).default('auto'), invertSign: z.boolean().default(false),
-    mapping: z.object({ date: z.number().int(), amount: z.number().int(), debit: z.number().int(), credit: z.number().int(), description: z.number().int(), payee: z.number().int(), reference: z.number().int(), id: z.number().int() }).partial().optional(),
-  }), async ({ db, ctx, body, params }) => importCsv(db, ctx, params.id, body.csv, body));
+  route(app, 'post', '/api/bank-accounts/:id/import/preview', 'bank.code', statementSchema,
+    async ({ db, ctx, body, params }) => previewCsv(db, ctx, params.id, body.csv, body));
+
+  route(app, 'post', '/api/bank-accounts/:id/import', 'bank.code', statementSchema,
+    async ({ db, ctx, body, params }) => importCsv(db, ctx, params.id, body.csv, body));
 
   route(app, 'get', '/api/bank-accounts/:id/lines', 'read', undefined, async ({ db, ctx, params, query }) =>
     listLines(db, ctx, params.id, (query.state as any) || 'UNRECONCILED', Math.min(Number(query.limit ?? 200), 500)));

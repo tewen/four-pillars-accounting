@@ -117,7 +117,9 @@ td.indent { padding-left: 24px; }
 .modal-back { position: fixed; inset: 0; background: rgba(20, 26, 23, 0.4); display: flex; align-items: flex-start; justify-content: center; padding: 48px 12px; z-index: 50; overflow-y: auto; }
 .modal { background: var(--panel); border-radius: 10px; width: 100%; max-width: 640px; padding: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
 .modal.wide { max-width: 960px; }
-@media (max-width: 767px) { .modal-back { padding: 0; align-items: flex-end; } .modal { border-radius: 12px 12px 0 0; } }
+/* margin-top, not align-items: flex-end, which would put the top of a tall dialog out of reach */
+@media (max-width: 767px) { .modal-back { padding: 0; } .modal { border-radius: 12px 12px 0 0; margin-top: auto; } }
+@media (max-width: 767px) { .import-columns { grid-template-columns: 1fr 1fr; } .import-preview { font-size: 13px; } .import-preview th, .import-preview td { padding: 8px 4px; } }
 
 /* ── reconcile ── */
 .rec-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); margin-bottom: 10px; box-shadow: var(--shadow); }
