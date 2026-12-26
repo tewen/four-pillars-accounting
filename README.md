@@ -51,6 +51,8 @@ The web app is served as static files and the API as one function on the same do
 
 Put the functions in the region closest to the database. Do not give Vercel the owner's `DATABASE_URL`: the deployed app never runs migrations. When a release adds one, run step 3 again before deploying it. Request bodies are limited to 4.5 MB by default, which caps the size of a bank CSV import.
 
+The public website is a second Vercel project on the same repository, with `apps/site` as its root directory. It needs no environment variables.
+
 ## Layout
 
 | Path | What |
@@ -58,6 +60,7 @@ Put the functions in the region closest to the database. Do not give Vercel the 
 | `packages/ledger` | Pure accounting math, no I/O: decimal money, posting validation and FX rounding, tax, bank matching, cash basis, ASC 606 schedules, amortization, depreciation, translation, aging, date shortcuts. Unit tests encode the worked specs in PROJECT_PLAN §6. |
 | `apps/api` | Fastify + `pg`. SQL migrations in `migrations/`, services in `src/services`, routes in `src/routes`. |
 | `apps/web` | React + Vite + TanStack Query. Uses only the public API. |
+| `apps/site` | The public website at [fourpillarsaccounting.com](https://fourpillarsaccounting.com). One static page: no build step, JavaScript or web fonts. |
 
 ## Ledger invariants (enforced in Postgres)
 
