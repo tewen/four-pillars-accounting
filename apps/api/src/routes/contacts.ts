@@ -2,15 +2,15 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { route, zId, zMoney } from '../lib/route.js';
-import { one, many } from '../lib/db.js';
-import { notFound } from '../lib/errors.js';
+import { one, many, type Db } from '../lib/db.js';
+import { conflict, notFound } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';
-import { actor } from '../lib/context.js';
+import { actor, type Ctx } from '../lib/context.js';
 
 // Zod applies defaults even to omitted keys of a .partial() schema, so the fields shared with
 // PATCH carry no defaults; only the create schema does.
 const contactFields = z.object({
-  name: z.string().min(1),
+  name: z.string().trim().min(1),
   isCustomer: z.boolean(),
   isSupplier: z.boolean(),
   email: z.string().email().nullable().optional().or(z.literal('').transform(() => null)),
@@ -31,6 +31,15 @@ const itemSchema = z.object({
   taxRateId: zId.nullable().optional(),
 });
 
+/** Contact names are unique in an organization, ignoring case and extra spaces. */
+async function assertUniqueName(db: Db, ctx: Ctx, name: string, exceptId: string | null = null) {
+  // The lock makes simultaneous requests check one after the other, so both cannot pass.
+  await db.query(`SELECT pg_advisory_xact_lock(hashtext('contact-name:' || $1::text))`, [ctx.orgId]);
+  const taken = await one(db, `SELECT name, status FROM contacts
+    WHERE lower(regexp_replace(btrim(name), '\\s+', ' ', 'g')) = lower(regexp_replace(btrim($1), '\\s+', ' ', 'g')) AND id IS DISTINCT FROM $2::uuid LIMIT 1`, [name, exceptId]);
+  if (taken) throw conflict(`A contact named "${taken.name}" already exists${taken.status === 'ARCHIVED' ? ' (archived)' : ''}`);
+}
+
 export default async function contactRoutes(app: FastifyInstance) {
   route(app, 'get', '/api/contacts', 'read', undefined, async ({ db, ctx, query }) => many(db, `
     SELECT c.*,
@@ -40,7 +49,7 @@ export default async function contactRoutes(app: FastifyInstance) {
     WHERE ($1::text IS NULL OR c.name ILIKE '%' || $1 || '%' OR c.email ILIKE '%' || $1 || '%')
       AND ($2::text IS NULL OR ($2 = 'customers' AND c.is_customer) OR ($2 = 'suppliers' AND c.is_supplier))
       AND ($3::boolean OR c.status = 'ACTIVE')
-    ORDER BY lower(c.name) LIMIT 500`, [query.q || null, query.type || null, query.includeArchived === 'true', ctx.entityScope]));
+    ORDER BY lower(c.name) LIMIT 2000`, [query.q || null, query.type || null, query.includeArchived === 'true', ctx.entityScope]));
 
   route(app, 'get', '/api/contacts/:id', 'read', undefined, async ({ db, ctx, params }) => {
     const c = await one(db, `SELECT * FROM contacts WHERE id = $1`, [params.id]);
@@ -50,6 +59,7 @@ export default async function contactRoutes(app: FastifyInstance) {
   });
 
   route(app, 'post', '/api/contacts', 'contacts.edit', contactSchema, async ({ db, ctx, body }) => {
+    await assertUniqueName(db, ctx, body.name);
     const c = await one(db, `INSERT INTO contacts (org_id, name, is_customer, is_supplier, email, phone, address, currency, payment_terms_days,
         default_sales_account_id, default_purchase_account_id, aliases, created_by)
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
@@ -63,6 +73,8 @@ export default async function contactRoutes(app: FastifyInstance) {
     async ({ db, ctx, body, params }) => {
       const before = await one(db, `SELECT * FROM contacts WHERE id = $1`, [params.id]);
       if (!before) throw notFound('Contact');
+      // Only on a rename, so contacts that already share a name can still be edited.
+      if (body.name !== undefined && body.name !== before.name) await assertUniqueName(db, ctx, body.name, params.id);
       const m = { ...before };
       const set = (k: string, v: unknown) => { if (v !== undefined) m[k] = v; };
       set('name', body.name); set('is_customer', body.isCustomer); set('is_supplier', body.isSupplier); set('email', body.email);
