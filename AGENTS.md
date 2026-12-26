@@ -15,9 +15,9 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Its rules on money, ledger invari
 |---|---|
 | `packages/ledger` | Unit tests in `packages/ledger/test`. Put accounting calculations here so they can be tested without a database. |
 | `apps/api` | Tests in `apps/api/test`, run against a real Postgres. Use the helpers in `helpers.ts`; do not mock the database, because it enforces the ledger rules. |
-| `apps/web` | No test setup yet. Keep logic out of components: put calculations in `packages/ledger` and rules in the API, and test them there. If logic has to live in the web app, add Vitest and a `test` script to `apps/web` as part of that change. |
+| `apps/web` | Tests in `apps/web/test`, using Vitest and Testing Library. Use `renderApp` and `mockApi` from `helpers.tsx`, and check what the user sees. Calculations still belong in `packages/ledger` and rules in the API. |
 
-Name API test files `*.test.ts`. `pnpm test` runs the `test` script of every package, so new files and packages are picked up without changing the workflow.
+Name test files `*.test.ts`, or `*.test.tsx` if they render components. `pnpm test` runs the `test` script of every package, so new files and packages are picked up without changing the workflow.
 
 ## Before opening a pull request
 
@@ -27,6 +27,6 @@ pnpm lint && pnpm typecheck && pnpm test
 pnpm --filter @fourpillars/api test ledger    # only the API test files matching "ledger"
 ```
 
-GitHub Actions ([ci.yml](.github/workflows/ci.yml)) runs the same checks on every pull request. **Do not merge until the `test` and `security` checks pass on the latest commit.** Merging to `main` deploys to production.
+GitHub Actions ([ci.yml](.github/workflows/ci.yml)) runs the same checks on every pull request. `main` only accepts pull requests whose `test` and `security` checks pass; never work around that. Merging to `main` deploys to production.
 
 If a pull request adds a database migration, say so in its description. Migrations are not run by the deployment and have to be applied to production before merging.
