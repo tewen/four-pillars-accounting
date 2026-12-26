@@ -17,9 +17,13 @@
     "build": "pnpm -r build",
     "build:vercel": "pnpm --filter @fourpillars/web build && node scripts/build-vercel.mjs",
     "test": "pnpm -r test",
+    "test:coverage": "pnpm -r --no-bail exec vitest run --coverage.enabled --coverage.include='src/**' --coverage.reporter=text",
     "typecheck": "pnpm -r typecheck",
     "lint": "node scripts/license-headers.mjs && pnpm lint:floats",
     "license:fix": "node scripts/license-headers.mjs --fix",
     "lint:floats": "node scripts/check-no-floats.mjs"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2"
   }
 }

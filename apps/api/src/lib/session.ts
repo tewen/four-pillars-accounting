@@ -4,7 +4,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { pool } from './db.js';
 import { sha256 } from './hash.js';
 import { config } from '../config.js';
-import { AppError, notFound } from './errors.js';
+import { AppError, forbidden, notFound } from './errors.js';
 import type { Ctx } from './context.js';
 import type { Role } from './rbac.js';
 
@@ -64,4 +64,9 @@ export async function requireCtx(req: FastifyRequest): Promise<Ctx> {
 /** USR-01: a user scoped to Entity A gets 404 for Entity B. */
 export function assertEntity(ctx: Ctx, entityId: string) {
   if (ctx.entityScope && !ctx.entityScope.includes(entityId)) throw notFound('Entity');
+}
+
+/** For organization-wide data that cannot be split by entity, such as the audit log. */
+export function assertAllEntities(ctx: Ctx) {
+  if (ctx.entityScope) throw forbidden('Only members with access to every entity can see this');
 }

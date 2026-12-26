@@ -32,20 +32,20 @@ const itemSchema = z.object({
 });
 
 export default async function contactRoutes(app: FastifyInstance) {
-  route(app, 'get', '/api/contacts', 'read', undefined, async ({ db, query }) => many(db, `
+  route(app, 'get', '/api/contacts', 'read', undefined, async ({ db, ctx, query }) => many(db, `
     SELECT c.*,
-      (SELECT coalesce(sum(amount_due),0) FROM documents d WHERE d.contact_id = c.id AND d.type = 'INVOICE' AND d.status IN ('AWAITING_PAYMENT','PARTIALLY_PAID')) AS receivable,
-      (SELECT coalesce(sum(amount_due),0) FROM documents d WHERE d.contact_id = c.id AND d.type = 'BILL' AND d.status IN ('AWAITING_PAYMENT','PARTIALLY_PAID')) AS payable
+      (SELECT coalesce(sum(amount_due),0) FROM documents d WHERE d.contact_id = c.id AND ($4::uuid[] IS NULL OR d.entity_id = ANY($4)) AND d.type = 'INVOICE' AND d.status IN ('AWAITING_PAYMENT','PARTIALLY_PAID')) AS receivable,
+      (SELECT coalesce(sum(amount_due),0) FROM documents d WHERE d.contact_id = c.id AND ($4::uuid[] IS NULL OR d.entity_id = ANY($4)) AND d.type = 'BILL' AND d.status IN ('AWAITING_PAYMENT','PARTIALLY_PAID')) AS payable
     FROM contacts c
     WHERE ($1::text IS NULL OR c.name ILIKE '%' || $1 || '%' OR c.email ILIKE '%' || $1 || '%')
       AND ($2::text IS NULL OR ($2 = 'customers' AND c.is_customer) OR ($2 = 'suppliers' AND c.is_supplier))
       AND ($3::boolean OR c.status = 'ACTIVE')
-    ORDER BY lower(c.name) LIMIT 500`, [query.q || null, query.type || null, query.includeArchived === 'true']));
+    ORDER BY lower(c.name) LIMIT 500`, [query.q || null, query.type || null, query.includeArchived === 'true', ctx.entityScope]));
 
-  route(app, 'get', '/api/contacts/:id', 'read', undefined, async ({ db, params }) => {
+  route(app, 'get', '/api/contacts/:id', 'read', undefined, async ({ db, ctx, params }) => {
     const c = await one(db, `SELECT * FROM contacts WHERE id = $1`, [params.id]);
     if (!c) throw notFound('Contact');
-    const documents = await many(db, `SELECT id, type, number, reference, date, due_date, status, total, amount_due, currency, entity_id FROM documents WHERE contact_id = $1 AND status <> 'DELETED' ORDER BY date DESC LIMIT 200`, [params.id]);
+    const documents = await many(db, `SELECT id, type, number, reference, date, due_date, status, total, amount_due, currency, entity_id FROM documents WHERE contact_id = $1 AND status <> 'DELETED' AND ($2::uuid[] IS NULL OR entity_id = ANY($2)) ORDER BY date DESC LIMIT 200`, [params.id, ctx.entityScope]);
     return { ...c, documents };
   });
 

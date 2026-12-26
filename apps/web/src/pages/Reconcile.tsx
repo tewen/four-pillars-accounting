@@ -20,10 +20,11 @@ export default function Reconcile() {
   const done = (msg: string) => { qc.invalidateQueries(); setToast(msg); };
   const bulk = async () => {
     const ready = (data?.lines ?? []).filter((l: any) => l.suggestions?.[0]?.score >= 100);
+    let ok = 0;
     for (const l of ready) {
-      await post(`/api/bank-lines/${l.id}/reconcile`, { action: 'match', targets: l.suggestions[0].items.map((i: any) => ({ type: i.type, id: i.id })) }).catch(() => {});
+      await post(`/api/bank-lines/${l.id}/reconcile`, { action: 'match', targets: l.suggestions[0].items.map((i: any) => ({ type: i.type, id: i.id })) }).then(() => { ok++; }, () => {});
     }
-    done(`Reconciled ${ready.length} line${ready.length === 1 ? '' : 's'}`);
+    done(ok === ready.length ? `Reconciled ${ok} line${ok === 1 ? '' : 's'}` : `Reconciled ${ok} of ${ready.length} lines. Match the rest one at a time.`);
   };
   const strong = (data?.lines ?? []).filter((l: any) => l.suggestions?.[0]?.score >= 100).length;
   return (

@@ -38,6 +38,7 @@ export async function recordPayment(db: Db, ctx: Ctx, entityId: string, input: P
     ? await many(db, `SELECT * FROM documents WHERE id = ANY($1::uuid[]) FOR UPDATE`, [input.allocations.map((a) => a.documentId)])
     : [];
   const byId = new Map(docs.map((d) => [d.id, d]));
+  if (new Set(input.allocations.map((a) => a.documentId)).size !== input.allocations.length) throw badRequest('Each document can be listed only once', 'allocations');
   for (const a of input.allocations) {
     const d = byId.get(a.documentId);
     if (!d || d.entity_id !== entityId) throw badRequest('Document not found', 'allocations');
