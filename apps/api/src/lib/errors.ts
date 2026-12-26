@@ -20,6 +20,8 @@ export function fromPg(e: any): AppError | null {
     case '23505': return new AppError(409, `Duplicate value (${e.constraint ?? 'unique'})`, 'DUPLICATE');
     case '23503': return new AppError(409, 'Referenced record is missing or still in use', 'FOREIGN_KEY');
     case '23514': return new AppError(400, `Constraint violated (${e.constraint ?? 'check'})`, 'VALIDATION');
+    case '22007':
+    case '22008': return new AppError(400, 'Invalid date', 'VALIDATION');
     case '22P02': return new AppError(400, 'Invalid identifier or value', 'VALIDATION');
     case '42501': return new AppError(403, 'Permission denied', 'FORBIDDEN');
     default: return null;

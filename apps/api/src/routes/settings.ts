@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { assertEntity } from '../lib/session.js';
 import { route, zId } from '../lib/route.js';
 import { one, many } from '../lib/db.js';
 import { notFound, conflict, badRequest } from '../lib/errors.js';
@@ -11,8 +12,9 @@ const ACCOUNT_TYPES = ['ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE'] as 
 
 export default async function settingsRoutes(app: FastifyInstance) {
   // ── Chart of accounts (COA-01) ──
-  route(app, 'get', '/api/accounts', 'read', undefined, async ({ db, query }) => {
+  route(app, 'get', '/api/accounts', 'read', undefined, async ({ db, ctx, query }) => {
     const balancesFor = query.entityId;
+    if (balancesFor) assertEntity(ctx, balancesFor);
     return many(db, `
       SELECT a.*, ba.id AS bank_account_id,
         ${balancesFor ? `(SELECT coalesce(sum(l.base_debit - l.base_credit),0) FROM journal_lines l WHERE l.account_id = a.id AND l.entity_id = $2)` : 'NULL'} AS balance,
@@ -85,6 +87,7 @@ export default async function settingsRoutes(app: FastifyInstance) {
 
   route(app, 'post', '/api/dimensions/:id/values', 'accounts.manage', z.object({ code: z.string().min(1), name: z.string().min(1), parentId: zId.nullable().optional() }),
     async ({ db, ctx, body, params }) => {
+      if (!(await one(db, `SELECT 1 FROM dimensions WHERE id = $1`, [params.id]))) throw notFound('Dimension');
       const v = await one(db, `INSERT INTO dimension_values (org_id, dimension_id, code, name, parent_id, created_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
         [ctx.orgId, params.id, body.code, body.name, body.parentId ?? null, ctx.userId]);
       await audit(db, actor(ctx), 'dimension_value.created', 'dimension_value', v.id, null, v);
