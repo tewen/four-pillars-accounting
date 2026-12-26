@@ -11,6 +11,7 @@ export interface Me {
   role: string | null;
   permissions: string[];
   entities: { id: string; name: string; legal_name: string; functional_currency: string; fiscal_year_start_month: number }[];
+  entityLimited: boolean; // sees only some of the organization's entities
 }
 
 interface SessionValue {

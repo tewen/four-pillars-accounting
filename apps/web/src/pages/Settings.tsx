@@ -12,17 +12,21 @@ const TABS = [['periods', 'Periods & locks'], ['entities', 'Entities'], ['member
 export default function Settings() {
   const { tab = 'periods' } = useParams();
   const nav = useNavigate();
+  const { me } = useSession();
+  const tabs = TABS.filter(([k]) => k !== 'audit' || !me.entityLimited);
   return (
     <div>
       <div className="page-head"><h1>Settings</h1></div>
-      <div className="tabs">{TABS.map(([k, l]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => nav(`/settings/${k}`)}>{l}</button>)}</div>
+      <div className="tabs">{tabs.map(([k, l]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => nav(`/settings/${k}`)}>{l}</button>)}</div>
       {tab === 'periods' && <Periods />}
       {tab === 'entities' && <Entities />}
       {tab === 'members' && <Members />}
       {tab === 'dimensions' && <Dimensions />}
       {tab === 'tax' && <TaxRates />}
       {tab === 'items' && <Items />}
-      {tab === 'audit' && <Audit />}
+      {tab === 'audit' && (me.entityLimited
+        ? <p className="muted">The audit log covers the whole organization, so only members with access to every entity can see it.</p>
+        : <Audit />)}
       {tab === 'password' && <Password />}
     </div>
   );

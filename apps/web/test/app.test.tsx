@@ -123,6 +123,26 @@ describe('settings', () => {
   });
 });
 
+describe('audit log', () => {
+  const routes = {
+    'GET /api/audit': { body: [{ id: 'x1', at: '2026-03-01T10:00:00Z', actor_name: 'Owner', action: 'journal.posted', object_type: 'journal_entry', object_id: 'j1' }] },
+    'GET /api/audit/verify': { body: { ok: true, checked: 1 } },
+  };
+
+  it('is shown to members with access to every entity', async () => {
+    openApp('/settings/audit', routes);
+    await screen.findByText('journal.posted');
+    screen.getByRole('button', { name: 'Audit log' });
+  });
+
+  it('is hidden from members limited to some entities, and never requested', async () => {
+    const calls = openApp('/settings/audit', routes, me({ entityLimited: true }));
+    await screen.findByText(/only members with access to every entity/);
+    expect(screen.queryByRole('button', { name: 'Audit log' })).toBeNull();
+    expect(calls.filter((c) => c.route.includes('/api/audit'))).toEqual([]);
+  });
+});
+
 describe('organizations', () => {
   it('shows why switching failed', async () => {
     const orgs = [{ id: 'o1', name: 'Test Co', role: 'OWNER' }, { id: 'o3', name: 'Third Co', role: 'OWNER' }];

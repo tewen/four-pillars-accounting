@@ -151,9 +151,11 @@ export default async function authRoutes(app: FastifyInstance) {
     const current = orgs.find((o) => o.org_id === s.orgId) ?? null;
     let entities: any[] = [];
     let org: any = null;
+    let entityLimited = false;
     if (current) {
       ({ entities, org } = await withTx({ orgId: current.org_id, userId: s.userId, role: current.role }, async (db) => {
         const scope = (await one(db, `SELECT entity_scope FROM memberships WHERE user_id = $1`, [s.userId]))?.entity_scope ?? null;
+        entityLimited = scope !== null;
         const ents = await many(db, `SELECT id, name, legal_name, functional_currency, fiscal_year_start_month FROM entities ORDER BY created_at`);
         return { entities: scope ? ents.filter((e) => scope.includes(e.id)) : ents, org: await one(db, `SELECT id, name, reporting_currency FROM organizations WHERE id = $1`, [current.org_id]) };
       }));
@@ -166,6 +168,7 @@ export default async function authRoutes(app: FastifyInstance) {
       role: current?.role ?? null,
       permissions: current ? permissionsFor(current.role as Role) : [],
       entities,
+      entityLimited,
     };
   });
 }

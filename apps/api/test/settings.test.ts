@@ -142,4 +142,37 @@ describe('members limited to one entity', () => {
     expect((await m.get('/api/contacts?q=shared')).map((x: any) => Number(x.receivable))).toEqual([0]);
     expect((await m.raw('GET', `/api/accounts?entityId=${second.id}`)).status).toBe(404);
   });
+
+  it('cannot read the audit log, which covers every entity', async () => {
+    const m = await member('AUDITOR', [s.entityId]);
+    expect((await m.get('/api/auth/me')).entityLimited).toBe(true);
+    for (const url of ['/api/audit', `/api/audit?objectId=${s.entityId}`, '/api/audit/verify']) expect([url, (await m.raw('GET', url)).status]).toEqual([url, 403]);
+    const all = await member('AUDITOR');
+    expect((await all.get('/api/auth/me')).entityLimited).toBe(false);
+    expect((await all.get('/api/audit')).length).toBeGreaterThan(0);
+    expect((await all.get('/api/audit/verify')).ok).toBe(true);
+  });
+
+  it('read and add notes only on records they can see', async () => {
+    const other = await s.post('/api/entities', { name: 'Third Co' });
+    const c = await contact(s, 'Noted by both');
+    const invoice = (entityId: string) => s.post(`/api/entities/${entityId}/documents`, { type: 'INVOICE', contactId: c.id, date: new Date().toISOString().slice(0, 10), action: 'approve', lines: [{ description: 'x', unitPrice: '10', accountId: s.accounts['4000'] }] });
+    const [own, hidden] = [await invoice(s.entityId), await invoice(other.id)];
+    const hiddenPeriod = (await s.get(`/api/entities/${other.id}/periods`))[0];
+    const hiddenJournal = (await s.get(`/api/documents/${hidden.id}`)).journal_entry_id;
+    const m = await member('ACCOUNTANT', [s.entityId]);
+    const url = (type: string, id: string) => `/api/notes?objectType=${type}&objectId=${id}`;
+
+    for (const [type, id] of [['document', own.id], ['contact', c.id], ['entity', s.entityId], ['account', s.accounts['4000']], ['bank_account', s.bankAccountId]]) {
+      await m.post('/api/notes', { objectType: type, objectId: id, body: `On ${type}` });
+      expect((await m.get(url(type, id))).map((n: any) => n.body)).toEqual([`On ${type}`]);
+    }
+    // The last three name a hidden record as another type, or as one that does not exist.
+    for (const [type, id] of [['document', hidden.id], ['entity', other.id], ['period', hiddenPeriod.id], ['journal_entry', hiddenJournal], ['contact', hidden.id], ['invoice', hidden.id], ['toString', hidden.id]]) {
+      await s.post('/api/notes', { objectType: type, objectId: id, body: 'Secret' });
+      expect([type, (await m.raw('GET', url(type, id))).status]).toEqual([type, 404]);
+      expect([type, (await m.raw('POST', '/api/notes', { objectType: type, objectId: id, body: 'Hi' })).status]).toEqual([type, 404]);
+      expect((await s.get(url(type, id))).map((n: any) => n.body)).toEqual(['Secret']);
+    }
+  });
 });

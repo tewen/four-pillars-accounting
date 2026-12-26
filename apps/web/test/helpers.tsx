@@ -37,6 +37,7 @@ export const me = (over: Partial<Me> = {}): Me => ({
   role: 'OWNER',
   permissions: ['read', 'members.manage'],
   entities: [{ id: 'e1', name: 'Test Co', legal_name: 'Test Co', functional_currency: 'USD', fiscal_year_start_month: 1 }],
+  entityLimited: false,
   ...over,
 });
 
