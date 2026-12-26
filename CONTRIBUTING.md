@@ -49,5 +49,6 @@ Before opening a PR, run `pnpm lint && pnpm typecheck && pnpm test`.
 
 ## Commit and PR conventions
 
-Small, focused PRs with tests. Reference the relevant section or spec ID from
+Small, focused PRs. Every change to behavior includes tests, and the `test` and `security` checks must
+pass before merging; [AGENTS.md](AGENTS.md) says where tests go. Reference the relevant section or spec ID from
 [PROJECT_PLAN.md](PROJECT_PLAN.md) in the PR description. All changes go through PR review.
